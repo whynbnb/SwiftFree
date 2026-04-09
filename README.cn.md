@@ -1,4 +1,4 @@
-# free-macos
+# swift-free
 
 > 由 Claude (Opus 4.6) Vibe Coding 制作
 >
@@ -38,9 +38,9 @@ macOS 内存使用情况显示工具 — 三种实现，功能完全一致。
 
 ```sh
 cd swift-cli && swift build -c release
-.build/release/FreeCLI
-.build/release/FreeCLI --csv
-.build/release/FreeCLI -s 1 -c 10
+.build/release/SwiftFreeCli
+.build/release/SwiftFreeCli --csv
+.build/release/SwiftFreeCli -s 1 -c 10
 ```
 
 ### 3. SwiftUI 桌面应用 (`swift-app/`)
@@ -49,7 +49,7 @@ macOS 桌面应用，实时更新内存仪表盘。
 
 ```sh
 cd swift-app && swift build
-.build/debug/FreeApp
+.build/debug/SwiftFreeApp
 ```
 
 ## 输出内容

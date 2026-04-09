@@ -1,4 +1,4 @@
-# free-macos
+# swift-free
 
 > Made with Claude (Opus 4.6) Vibe Coding
 >
@@ -38,9 +38,9 @@ Native Swift implementation using Mach API (`host_statistics64`) — no shell-ou
 
 ```sh
 cd swift-cli && swift build -c release
-.build/release/FreeCLI
-.build/release/FreeCLI --csv
-.build/release/FreeCLI -s 1 -c 10
+.build/release/SwiftFreeCli
+.build/release/SwiftFreeCli --csv
+.build/release/SwiftFreeCli -s 1 -c 10
 ```
 
 ### 3. SwiftUI App (`swift-app/`)
@@ -49,7 +49,7 @@ macOS desktop app with live-updating memory dashboard.
 
 ```sh
 cd swift-app && swift build
-.build/debug/FreeApp
+.build/debug/SwiftFreeApp
 ```
 
 ## Output

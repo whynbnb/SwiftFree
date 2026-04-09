@@ -2,12 +2,12 @@
 import PackageDescription
 
 let package = Package(
-    name: "FreeCLI",
+    name: "SwiftFreeCli",
     platforms: [.macOS(.v13)],
     targets: [
         .executableTarget(
-            name: "FreeCLI",
-path: "Sources/FreeCLI"
+            name: "SwiftFreeCli",
+            path: "Sources/SwiftFreeCli"
         )
     ]
 )
