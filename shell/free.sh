@@ -106,9 +106,10 @@ COMP_OCCUPIED_KB=$((PAGES_COMP_OCCUPIED * PAGE_KB))
     local swap_line
     swap_line=$(sysctl vm.swapusage 2>/dev/null | sed 's/.*: //')
     parse_swap_field() {
-        echo "$swap_line" | grep -oE "$1= [0-9.]+(K|M|G|T)" | awk '{print $3}' | awk '{
-            n = substr($1, 1, length($1)-1)
-            u = substr($1, length($1))
+        echo "$swap_line" | grep -oE "$1 = [0-9.]+(K|M|G|T)" | awk '{
+            val = $3
+            n = substr(val, 1, length(val)-1)
+            u = substr(val, length(val))
             if (u=="K") print int(n)
             else if (u=="M") print int(n*1024)
             else if (u=="G") print int(n*1024*1024)
