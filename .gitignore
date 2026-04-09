@@ -4,3 +4,6 @@
 *.d
 DerivedData/
 .DS_Store
+AppIcon.icns
+AppIcon.iconset/
+*.app/
