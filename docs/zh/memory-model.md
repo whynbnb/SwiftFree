@@ -211,7 +211,7 @@ total    = used + reusable
 - **分组规则** 与上游一致：`auto` 合并 `/Applications` 与 `/System/Applications` 下同一应用包的辅助进程；`cmd` 按可执行路径分组；`none` 每个 PID 一行。
 - **运行时长** 取组内最老进程的时长，不做累加。
 
-App 始终使用 `phys_footprint` 并对分组求和；CLI 另外提供 `--rss` 与 `--precise`。
+App 提供可持久化的 **使用 RSS** 开关，默认仍对分组 `phys_footprint` 求和；CLI 另外提供 `--rss` 与 `--precise`。
 
 ## 6. 注意事项与边界情况
 

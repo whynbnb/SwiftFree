@@ -289,9 +289,18 @@ struct ContentView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
                 VStack(alignment: .leading, spacing: 4) {
-                    HStack(alignment: .firstTextBaseline) {
+                    HStack(alignment: .firstTextBaseline, spacing: 6) {
                         Text(settings.text("Top Processes", zh: "内存占用前列"))
                             .font(.headline)
+                        Image(systemName: "info.circle")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                            .help(
+                                settings.text(
+                                    "Shows the top 10 processes by phys_footprint. Helper processes inside the same app are merged. Turn on RSS to rank by resident set size instead.",
+                                    zh: "按物理占用（phys_footprint）列出前 10 个进程；同一应用的辅助进程会合并显示。打开 RSS 后改用常驻内存排序。"
+                                )
+                            )
                         Spacer()
                         if vm.isLocked {
                             Label(settings.text("Locked", zh: "已锁定"), systemImage: "lock.fill")
@@ -299,24 +308,37 @@ struct ContentView: View {
                                 .foregroundStyle(.orange)
                         }
                     }
-                    Text(
-                        settings.text(
-                            "Top 10 processes by physical footprint. Grouped helper processes belong to the same app.",
-                            zh: "按物理占用（phys_footprint）列出前 10 个进程；同一应用的辅助进程会合并显示。"
-                        ) + processUpdatedSuffix
-                    )
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
+                    if let updated = processUpdatedText {
+                        Text(updated)
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
                 }
 
-                Picker(settings.text("Group by", zh: "分组方式"), selection: processGroupBinding) {
-                    Text(settings.text("App", zh: "应用")).tag(ProcessGrouping.auto)
-                    Text(settings.text("Command", zh: "命令")).tag(ProcessGrouping.cmd)
-                    Text(settings.text("Process", zh: "进程")).tag(ProcessGrouping.none)
+                HStack(spacing: 16) {
+                    Picker(settings.text("Group by", zh: "分组方式"), selection: processGroupBinding) {
+                        Text(settings.text("App", zh: "应用")).tag(ProcessGrouping.auto)
+                        Text(settings.text("Command", zh: "命令")).tag(ProcessGrouping.cmd)
+                        Text(settings.text("Process", zh: "进程")).tag(ProcessGrouping.none)
+                    }
+                    .pickerStyle(.segmented)
+                    .labelsHidden()
+                    .frame(maxWidth: 360)
+
+                    Spacer(minLength: 12)
+
+                    Toggle(isOn: processUseRSSBinding) {
+                        Text(settings.text("Use RSS", zh: "使用 RSS"))
+                            .font(.callout)
+                    }
+                    .toggleStyle(.switch)
+                    .help(
+                        settings.text(
+                            "Rank by RSS. RSS counts shared memory once per process and may overstate total memory.",
+                            zh: "按 RSS 排序。RSS 会在每个进程中重复计算共享内存，可能高估总占用。"
+                        )
+                    )
                 }
-                .pickerStyle(.segmented)
-                .labelsHidden()
-                .frame(maxWidth: 360)
 
                 if vm.processes.isEmpty {
                     if vm.processesUpdated == nil {
@@ -330,19 +352,13 @@ struct ContentView: View {
                 } else {
                     processTable(vm.processes)
                 }
-
-                Text(
-                    settings.text(
-                        "Physical footprint is the same measure Activity Monitor uses; RSS is available from the CLI with --rss.",
-                        zh: "phys_footprint 与“活动监视器”使用的内存指标一致；CLI 可通过 --rss 改用 RSS。"
-                    )
-                )
-                .font(.caption2)
-                .foregroundStyle(.tertiary)
             }
             .padding()
         }
-        .onAppear { vm.setProcessCollection(true) }
+        .onAppear {
+            vm.updateProcessUseRSS(settings.processUseRSS)
+            vm.setProcessCollection(true)
+        }
         .onDisappear { vm.setProcessCollection(false) }
     }
 
@@ -353,6 +369,16 @@ struct ContentView: View {
         )
     }
 
+    private var processUseRSSBinding: Binding<Bool> {
+        Binding(
+            get: { settings.processUseRSS },
+            set: { value in
+                settings.processUseRSS = value
+                vm.updateProcessUseRSS(value)
+            }
+        )
+    }
+
     private func processTable(_ processes: [ProcessUsage]) -> some View {
         let totalKB = max(vm.info?.totalKB ?? 0, 1)
 
@@ -360,7 +386,7 @@ struct ContentView: View {
             HStack(spacing: 12) {
                 Text("#")
                     .frame(width: 20, alignment: .trailing)
-                Text("MEM")
+                Text(vm.processUseRSS ? "RSS" : "MEM")
                     .frame(width: 76, alignment: .trailing)
                 Text("SHARE")
                     .frame(width: 48, alignment: .trailing)
@@ -440,10 +466,10 @@ struct ContentView: View {
         return .green
     }
 
-    private var processUpdatedSuffix: String {
-        guard let updated = vm.processesUpdated else { return "" }
+    private var processUpdatedText: String? {
+        guard let updated = vm.processesUpdated else { return nil }
         let time = updated.formatted(date: .omitted, time: .standard)
-        return " · \(settings.text("Updated", zh: "更新于")) \(time)"
+        return "\(settings.text("Updated", zh: "更新于")) \(time)"
     }
 
     // MARK: - vm_stat Page

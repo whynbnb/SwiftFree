@@ -17,6 +17,7 @@ final class MemoryViewModel: ObservableObject {
     /// Top-memory processes, collected only while the Processes page is visible.
     @Published private(set) var processes: [ProcessUsage] = []
     @Published private(set) var processGroup: ProcessGrouping = .auto
+    @Published private(set) var processUseRSS = false
     @Published private(set) var processesUpdated: Date?
     @Published private(set) var isCollectingProcesses = false
 
@@ -72,6 +73,14 @@ final class MemoryViewModel: ObservableObject {
         }
     }
 
+    func updateProcessUseRSS(_ useRSS: Bool) {
+        guard useRSS != processUseRSS else { return }
+        processUseRSS = useRSS
+        if processCollectionEnabled {
+            refreshProcesses()
+        }
+    }
+
     private func refreshProcesses() {
         guard processCollectionEnabled else { return }
 
@@ -79,10 +88,15 @@ final class MemoryViewModel: ObservableObject {
         processGeneration += 1
         let generation = processGeneration
         let grouping = processGroup
+        let useRSS = processUseRSS
         isCollectingProcesses = true
 
         processCollectionTask = Task.detached(priority: .utility) { [weak self] in
-            let snapshot = ProcessCollector.collect(top: 10, grouping: grouping)
+            let snapshot = ProcessCollector.collect(
+                top: 10,
+                grouping: grouping,
+                useRSS: useRSS
+            )
             guard !Task.isCancelled else { return }
             await MainActor.run { [weak self] in
                 self?.applyProcesses(snapshot, generation: generation)

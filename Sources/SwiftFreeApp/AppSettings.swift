@@ -36,12 +36,18 @@ final class AppSettings: ObservableObject {
         didSet { defaults.set(menuBarEnabled, forKey: Keys.menuBarEnabled) }
     }
 
+    /// Whether the Processes page ranks by RSS instead of `phys_footprint`.
+    @Published var processUseRSS: Bool {
+        didSet { defaults.set(processUseRSS, forKey: Keys.processUseRSS) }
+    }
+
     private let defaults: UserDefaults
 
     private enum Keys {
         static let theme = "settings.theme"
         static let language = "settings.language"
         static let menuBarEnabled = "settings.menuBarEnabled"
+        static let processUseRSS = "settings.processUseRSS"
     }
 
     init(defaults: UserDefaults = .standard) {
@@ -49,6 +55,7 @@ final class AppSettings: ObservableObject {
         theme = AppTheme(rawValue: defaults.string(forKey: Keys.theme) ?? "") ?? .system
         language = AppLanguage(rawValue: defaults.string(forKey: Keys.language) ?? "") ?? .system
         menuBarEnabled = defaults.object(forKey: Keys.menuBarEnabled) as? Bool ?? true
+        processUseRSS = defaults.object(forKey: Keys.processUseRSS) as? Bool ?? false
     }
 
     /// The language used for in-app text, with `system` resolved from the

@@ -173,17 +173,18 @@ swift scripts/generate-icon.swift
 - `SwiftFreeApp` 是 `Sources/SwiftFreeApp/SwiftFreeApp.swift` 中的 `@main` 入口。
 - `AppDelegate` 持有唯一的 `MemoryViewModel` 和 `StatusBarController`。
 - App 启动时由 AppDelegate 开始监控，视图不再控制 Timer 生命周期。
-- `MemoryViewModel` 标记为 `@MainActor`，发布 `info`、`interval`、`isLocked`、`lastUpdated`，以及进程快照 `processes`、`processGroup`、`processesUpdated`、`isCollectingProcesses`。
+- `MemoryViewModel` 标记为 `@MainActor`，发布 `info`、`interval`、`isLocked`、`lastUpdated`，以及进程快照 `processes`、`processGroup`、`processUseRSS`、`processesUpdated`、`isCollectingProcesses`。
 - `startMonitoring()` 立即刷新并创建一个重复 `Timer`。
 - `setLocked(_:)` 暂停或重启 Timer；锁定期间 `refresh()` 仍可手动刷新。
 - `updateInterval(_:)` 修改间隔，并在监控中且未锁定时重启 Timer。
 - `setProcessCollection(_:)` 在“进程”页面可见时启动后台 `ProcessCollector` 任务，离开页面时取消；代数计数器会丢弃过期结果。
 - `updateProcessGroup(_:)` 切换 `auto`/`cmd`/`none` 并立即重新采集。
+- `updateProcessUseRSS(_:)` 在 `phys_footprint` 与 RSS 之间切换并重新采集；页面打开时从 `settings.processUseRSS` 读取上次选择。
 - `StatusBarController` 创建 `NSStatusItem`，标题显示使用率，`NSMenu` 中折叠间隔子菜单、锁定、刷新、设置、关于、重启和退出操作。
 - 重启使用 `NSWorkspace.OpenConfiguration.createsNewApplicationInstance`，新实例启动后退出当前进程。
 - 设置项的 selector 使用 `showPreferences`；macOS 26 会为名为 `openSettings` 的 selector 自动添加齿轮图标，因此改名后菜单不再显示齿轮。
 - 窗口标题栏也提供紧凑的间隔计时器菜单，状态项被隐藏时仍可切换。
-- `AppSettings` 将 `theme`、`language`、`menuBarEnabled` 持久化到 `UserDefaults` 的 `settings.*` 键。
+- `AppSettings` 将 `theme`、`language`、`menuBarEnabled`、`processUseRSS` 持久化到 `UserDefaults` 的 `settings.*` 键。
 - `AppDelegate` 通过 `NSApp.appearance` 应用主题，根据 `menuBarEnabled` 创建或移除状态项，并在关闭最后一个窗口时返回 `!menuBarEnabled`。
 - 本地化是轻量运行时方案：`AppSettings.text(_:zh:)` 和 `intervalTitle(_:)` 直接选择中英文，不依赖 `.strings` 资源。
 - `SettingsView` 使用分组 `Form`；`AppCommands` 替换系统关于/设置/退出菜单项并打开对应 `Window` 场景。

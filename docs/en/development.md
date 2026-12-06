@@ -173,17 +173,18 @@ Implementation notes:
 - `SwiftFreeApp` is the `@main` entry point in `Sources/SwiftFreeApp/SwiftFreeApp.swift`.
 - `AppDelegate` owns the single `MemoryViewModel` and the `StatusBarController`.
 - The app delegate starts monitoring at launch; no view controls the timer lifecycle.
-- `MemoryViewModel` is `@MainActor` and publishes `info`, `interval`, `isLocked`, `lastUpdated`, plus the process snapshot (`processes`, `processGroup`, `processesUpdated`, `isCollectingProcesses`).
+- `MemoryViewModel` is `@MainActor` and publishes `info`, `interval`, `isLocked`, `lastUpdated`, plus the process snapshot (`processes`, `processGroup`, `processUseRSS`, `processesUpdated`, `isCollectingProcesses`).
 - `startMonitoring()` refreshes immediately and schedules a repeating `Timer`.
 - `setLocked(_:)` invalidates or restarts the timer; `refresh()` still works while locked.
 - `updateInterval(_:)` changes the interval and restarts the timer when monitoring and unlocked.
 - `setProcessCollection(_:)` starts a detached `ProcessCollector` task while the Processes page is visible and cancels it on leave. A generation counter prevents stale results from replacing newer ones.
 - `updateProcessGroup(_:)` changes `auto`/`cmd`/`none` and triggers a fresh process collection.
+- `updateProcessUseRSS(_:)` switches between `phys_footprint` and RSS and triggers a fresh collection; the choice is read from `settings.processUseRSS` when the page opens.
 - `StatusBarController` builds an `NSStatusItem` with a usage title and an `NSMenu` containing the folded interval submenu, lock, refresh, Settings, About, Restart, and Quit actions.
 - Restart uses `NSWorkspace.OpenConfiguration.createsNewApplicationInstance` and terminates the current process after the new instance launches.
 - The Settings action selector is named `showPreferences`; macOS 26 otherwise attaches a gear image to a selector named `openSettings`.
 - The window toolbar also exposes the interval as a compact timer menu, so it remains reachable when the status item is hidden.
-- `AppSettings` persists `theme`, `language`, and `menuBarEnabled` in `UserDefaults` under `settings.*` keys.
+- `AppSettings` persists `theme`, `language`, `menuBarEnabled`, and `processUseRSS` in `UserDefaults` under `settings.*` keys.
 - `AppDelegate` applies the theme with `NSApp.appearance`, creates or removes the status item as `menuBarEnabled` changes, and returns `!menuBarEnabled` from `applicationShouldTerminateAfterLastWindowClosed`.
 - Localization is a lightweight runtime layer: `AppSettings.text(_:zh:)` and `intervalTitle(_:)` select English or Chinese without `.strings` resources.
 - `SettingsView` uses a grouped `Form`; `AppCommands` replaces the standard About, Settings, and Quit entries and opens the corresponding `Window` scenes.
