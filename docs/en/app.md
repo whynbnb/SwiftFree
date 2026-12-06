@@ -126,6 +126,7 @@ Non-reclaimable values use red tones; reclaimable values use green.
 The `Processes` page shows the top 10 memory consumers, matching the upstream `x free --top` view:
 
 - Memory is `phys_footprint` from `proc_pid_rusage`, the same measure Activity Monitor uses. It includes compressed and swapped-out dirty pages, so it can be much larger than RSS. A remembered **phys_footprint / RSS** switch ranks by `ps` RSS instead.
+- A remembered **Precise** switch calls `/usr/bin/footprint` for multi-process groups, removing duplicated shared memory. It is slower and is disabled while RSS mode is active.
 - The info icon next to the heading holds the short footprint/grouping hint, while the snapshot timestamp stays visible.
 - Grouping defaults to **App**: helper processes inside an `.app` bundle are merged, so an app appears once with a process count. The segmented control also offers **Command** (group by executable path) and **Process** (one row per PID).
 - Columns are rank, `MEM`, share of physical memory, process count, elapsed time, and process name.
@@ -200,7 +201,7 @@ Open it from **SwiftFree > Settings…** (`⌘,`) or the menu bar item's **Setti
 - **Interface** — `System`, `中文`, or `English`. Switching language updates the dashboard, About window, status menu, and Settings immediately. Technical metric names such as `wired`, `compressed`, and `purgeable` intentionally remain in English to match the CLI and system counters.
 - **Menu Bar** — toggles the status item. When it is off, SwiftFree removes its `NSStatusItem`, no longer occupies the menu bar, and quits after the last window closes.
 
-Theme, language, and menu bar visibility persist across launches. The Processes page's RSS preference is persisted as `settings.processUseRSS`. The refresh interval and lock state do not.
+Theme, language, and menu bar visibility persist across launches. The Processes page's RSS and Precise preferences are persisted as `settings.processUseRSS` and `settings.processPrecise`. The refresh interval and lock state do not.
 
 ## 7. Color rules
 
@@ -260,7 +261,7 @@ The asset catalog and source image are tracked in git. There is no longer a root
 - Theme, language, and menu bar visibility persist; the interval and lock state reset on launch.
 - Third-party menu bar managers can hide the status item until it is allowed in their settings.
 - No CSV/TSV export in the app.
-- The Processes page exposes a persisted RSS switch; `--precise` remains CLI-only.
+- The Processes page has persisted RSS and Precise switches; the CLI's `--filter` and custom `--top` counts are not exposed in the app.
 - `MemoryInfo.collect()` calls `fatalError` if `host_statistics64` fails; there is no in-app recovery path.
 - The app has no tests, sandbox entitlements, signing, or notarization configuration.
 

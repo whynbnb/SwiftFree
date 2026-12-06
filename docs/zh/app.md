@@ -126,6 +126,7 @@ hardware  wired  compressed  app  purgeable  cache  available
 `进程` 页面显示内存占用前 10 的进程，对应上游 `x free --top`：
 
 - 内存值来自 `proc_pid_rusage` 的 `phys_footprint`，这是“活动监视器”使用的内存口径，包含已压缩和已换出的脏页，因此可能远高于 RSS。带记忆的 **phys_footprint / RSS** 开关可改用 `ps` 的 RSS 排序。
+- 带记忆的 **精确** 开关会对多进程分组调用 `/usr/bin/footprint`，去除共享内存重复计算；速度较慢，RSS 模式下会禁用。
 - 标题旁的 info 图标承载物理占用/分组的简短提示，快照更新时间仍直接显示。
 - 默认按 **应用** 分组：同一 `.app` 包内的辅助进程会合并，整个应用只占一行并显示进程数。分段控件还可切换 **命令**（按可执行路径分组）与 **进程**（每个 PID 一行）。
 - 列包括排名、`MEM`、占物理内存比例、进程数、运行时长和进程名。
@@ -200,7 +201,7 @@ hardware  wired  compressed  active  inactive  spec  free  throt
 - **界面** — `跟随系统`、`中文`、`English`。切换后仪表盘、关于窗口、菜单栏菜单和设置窗口立即更新；`wired`、`compressed`、`purgeable` 等技术指标名保持英文，与 CLI 和系统计数器一致。
 - **菜单栏** — 控制是否显示状态项。关闭后 SwiftFree 会移除 `NSStatusItem`，不再占用菜单栏，并在关闭最后一个窗口后退出。
 
-主题、语言和菜单栏显示状态会跨启动保存；“进程”页面的 RSS 偏好通过 `settings.processUseRSS` 持久化；刷新间隔和锁定状态不会。
+主题、语言和菜单栏显示状态会跨启动保存；“进程”页面的 RSS 与精确偏好通过 `settings.processUseRSS` 与 `settings.processPrecise` 持久化；刷新间隔和锁定状态不会。
 
 ## 7. 颜色规则
 
@@ -260,7 +261,7 @@ Xcode 通过 `ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon` 编译该资源目�
 - 主题、语言和菜单栏显示状态会保存；刷新间隔和锁定状态在启动时重置。
 - 第三方菜单栏管理工具可能隐藏状态项，需要在对应工具中允许显示。
 - App 内没有 CSV/TSV 导出。
-- “进程”页面提供可持久化的 RSS 开关；`--precise` 仍仅在 CLI 中提供。
+- “进程”页面提供可持久化的 RSS 与精确开关；CLI 的 `--filter` 与自定义 `--top` 数量未在 App 中提供。
 - `MemoryInfo.collect()` 在 `host_statistics64` 失败时调用 `fatalError`，没有应用内恢复路径。
 - 没有测试、沙盒权限、签名或公证配置。
 

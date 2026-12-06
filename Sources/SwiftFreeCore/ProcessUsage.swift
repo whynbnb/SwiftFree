@@ -117,6 +117,7 @@ public enum ProcessCollector {
         }
 
         let processes: [ProcessUsage]
+        let effectivePrecise = precise && !useRSS
         if grouping == .none {
             processes = measured
                 .sorted(by: byMemory)
@@ -137,7 +138,7 @@ public enum ProcessCollector {
                 measured,
                 grouping: grouping,
                 top: top,
-                precise: precise
+                precise: effectivePrecise
             )
         }
 
@@ -145,7 +146,7 @@ public enum ProcessCollector {
             processes: processes,
             grouping: grouping,
             usesPhysicalFootprint: !useRSS,
-            precise: precise,
+            precise: effectivePrecise,
             updated: updated
         )
     }

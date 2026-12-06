@@ -18,6 +18,7 @@ final class MemoryViewModel: ObservableObject {
     @Published private(set) var processes: [ProcessUsage] = []
     @Published private(set) var processGroup: ProcessGrouping = .auto
     @Published private(set) var processUseRSS = false
+    @Published private(set) var processPrecise = false
     @Published private(set) var processesUpdated: Date?
     @Published private(set) var isCollectingProcesses = false
 
@@ -56,7 +57,7 @@ final class MemoryViewModel: ObservableObject {
         processCollectionEnabled = enabled
 
         if enabled {
-            refreshProcesses()
+            refreshProcesses(force: true)
         } else {
             processCollectionTask?.cancel()
             processCollectionTask = nil
@@ -69,7 +70,7 @@ final class MemoryViewModel: ObservableObject {
         guard group != processGroup else { return }
         processGroup = group
         if processCollectionEnabled {
-            refreshProcesses()
+            refreshProcesses(force: true)
         }
     }
 
@@ -77,25 +78,36 @@ final class MemoryViewModel: ObservableObject {
         guard useRSS != processUseRSS else { return }
         processUseRSS = useRSS
         if processCollectionEnabled {
-            refreshProcesses()
+            refreshProcesses(force: true)
         }
     }
 
-    private func refreshProcesses() {
+    func updateProcessPrecise(_ precise: Bool) {
+        guard precise != processPrecise else { return }
+        processPrecise = precise
+        if processCollectionEnabled {
+            refreshProcesses(force: true)
+        }
+    }
+
+    private func refreshProcesses(force: Bool = false) {
         guard processCollectionEnabled else { return }
+        if isCollectingProcesses && !force { return }
 
         processCollectionTask?.cancel()
         processGeneration += 1
         let generation = processGeneration
         let grouping = processGroup
         let useRSS = processUseRSS
+        let precise = processPrecise
         isCollectingProcesses = true
 
         processCollectionTask = Task.detached(priority: .utility) { [weak self] in
             let snapshot = ProcessCollector.collect(
                 top: 10,
                 grouping: grouping,
-                useRSS: useRSS
+                useRSS: useRSS,
+                precise: precise
             )
             guard !Task.isCancelled else { return }
             await MainActor.run { [weak self] in

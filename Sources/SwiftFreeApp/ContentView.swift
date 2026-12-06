@@ -346,6 +346,20 @@ struct ContentView: View {
                             zh: "phys_footprint 包含已压缩和已换出的脏页，可能远高于 RSS；RSS 只统计当前驻留在内存中的页。"
                         )
                     )
+
+                    Toggle(isOn: processPreciseBinding) {
+                        Text(settings.text("Precise", zh: "精确"))
+                            .font(.callout)
+                    }
+                    .toggleStyle(.switch)
+                    .disabled(vm.processUseRSS)
+                    .opacity(vm.processUseRSS ? 0.45 : 1)
+                    .help(
+                        settings.text(
+                            "Call footprint for multi-process groups to deduplicate shared memory. More accurate, but slower. Not used in RSS mode.",
+                            zh: "对多进程分组调用 footprint 去除共享内存重复计算。更准确，但速度较慢；RSS 模式下不生效。"
+                        )
+                    )
                 }
 
                 if vm.processes.isEmpty {
@@ -365,6 +379,7 @@ struct ContentView: View {
         }
         .onAppear {
             vm.updateProcessUseRSS(settings.processUseRSS)
+            vm.updateProcessPrecise(settings.processPrecise)
             vm.setProcessCollection(true)
         }
         .onDisappear { vm.setProcessCollection(false) }
@@ -383,6 +398,16 @@ struct ContentView: View {
             set: { value in
                 settings.processUseRSS = value
                 vm.updateProcessUseRSS(value)
+            }
+        )
+    }
+
+    private var processPreciseBinding: Binding<Bool> {
+        Binding(
+            get: { settings.processPrecise },
+            set: { value in
+                settings.processPrecise = value
+                vm.updateProcessPrecise(value)
             }
         )
     }

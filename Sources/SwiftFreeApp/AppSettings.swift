@@ -41,6 +41,11 @@ final class AppSettings: ObservableObject {
         didSet { defaults.set(processUseRSS, forKey: Keys.processUseRSS) }
     }
 
+    /// Whether grouped processes are deduplicated with `footprint`.
+    @Published var processPrecise: Bool {
+        didSet { defaults.set(processPrecise, forKey: Keys.processPrecise) }
+    }
+
     private let defaults: UserDefaults
 
     private enum Keys {
@@ -48,6 +53,7 @@ final class AppSettings: ObservableObject {
         static let language = "settings.language"
         static let menuBarEnabled = "settings.menuBarEnabled"
         static let processUseRSS = "settings.processUseRSS"
+        static let processPrecise = "settings.processPrecise"
     }
 
     init(defaults: UserDefaults = .standard) {
@@ -56,6 +62,7 @@ final class AppSettings: ObservableObject {
         language = AppLanguage(rawValue: defaults.string(forKey: Keys.language) ?? "") ?? .system
         menuBarEnabled = defaults.object(forKey: Keys.menuBarEnabled) as? Bool ?? true
         processUseRSS = defaults.object(forKey: Keys.processUseRSS) as? Bool ?? false
+        processPrecise = defaults.object(forKey: Keys.processPrecise) as? Bool ?? false
     }
 
     /// The language used for in-app text, with `system` resolved from the

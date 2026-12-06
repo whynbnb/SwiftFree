@@ -211,7 +211,7 @@ The process view is intentionally separate from the system-wide memory model:
 - **Grouping** uses the upstream rules: `auto` merges helpers inside `/Applications` and `/System/Applications` app bundles; `cmd` groups by executable path; `none` keeps one PID per row.
 - **Elapsed** for a group is the oldest member's elapsed time, not the sum.
 
-The app exposes a persisted **phys_footprint / RSS** switch and otherwise sums grouped `phys_footprint` values. The CLI also exposes `--rss` and `--precise` for the other two modes.
+The app exposes persisted **phys_footprint / RSS** and **Precise** switches. Precise calls `footprint` for multi-process groups and is disabled in RSS mode. The CLI also exposes `--rss` and `--precise` for the same modes.
 
 ## 6. Caveats and edge cases
 
