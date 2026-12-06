@@ -99,7 +99,7 @@ Details:
 
 The main window uses a two-column `NavigationSplitView` with a minimum size of `720 × 520` and content-size-based window resizability.
 
-- **Sidebar** — section list. It currently contains one entry, `Overview`; new monitors can be added as additional `AppSection` cases.
+- **Sidebar** — section list with `Overview` and `vm_stat`; new monitors can be added as additional `AppSection` cases.
 - **Detail** — a vertical `ScrollView` with the dashboard sections below.
 
 The window uses a frosted-glass background: `VisualEffectView` samples the desktop with `NSVisualEffectView` (`.underWindowBackground`, `.behindWindow`), while `WindowConfigurator` makes the window transparent and extends the content under the title bar. Summary cards use `.ultraThinMaterial` with a subtle border.
@@ -127,6 +127,15 @@ A grid showing:
 ```text
 hardware  wired  compressed  active  inactive  spec  free  throt
 ```
+
+### vm_stat page
+
+The sidebar's `vm_stat` entry opens a dedicated page with the raw `vm_statistics64` counters:
+
+- **Pages** — `free`, `active`, `inactive`, `speculative`, `throttled`, `wired down`, `purgeable`, `file-backed`, `anonymous`, `stored in compressor`, `occupied by compressor`.
+- **Events since boot** — `translation faults`, `copy-on-write`, `zero filled`, `reactivated`, `purged`, `compressions`, `decompressions`, `pageins`, `pageouts`, `swapins`, `swapouts`, `object lookups`, `object hits`.
+
+Values are page counts grouped for readability. The header shows the kernel page size and the total number of physical pages.
 
 ### Memory Compression
 

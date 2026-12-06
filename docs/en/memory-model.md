@@ -47,6 +47,8 @@ It parses the English labels emitted by `vm_stat`.
 | `swapUsed` | `xsw_usage.xsu_used` | `vm.swapusage` `used` | Used swap |
 | `swapFree` | `xsw_usage.xsu_avail` | `vm.swapusage` `free` | Available swap |
 
+`MemoryInfo` also captures cumulative event counters: `zero_fill_count`, `reactivations`, `pageins`, `pageouts`, `faults`, `cow_faults`, `lookups`, `hits`, `purges`, `decompressions`, `compressions`, `swapins`, and `swapouts`. These are page or event counts shown on the app's `vm_stat` page; they do not participate in the derived KB metrics.
+
 ## 3. Derived metrics
 
 Let `pageKB = pageSize / 1024`.

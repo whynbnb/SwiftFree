@@ -99,7 +99,7 @@ AppDelegate.applicationDidFinishLaunching
 
 主窗口使用左右两栏 `NavigationSplitView`，最小尺寸 `720 × 520`，窗口大小随内容调整。
 
-- **左侧栏**：分区列表。当前只有 `Overview` 一项，后续新增监控项时扩展 `AppSection` 即可。
+- **左侧栏**：分区列表，包含 `Overview` 与 `vm_stat`；后续新增监控项时扩展 `AppSection` 即可。
 - **右侧详情**：纵向 `ScrollView`，承载下面的仪表盘分区。
 
 窗口支持玻璃效果：`VisualEffectView` 通过 `NSVisualEffectView`（`.underWindowBackground`、`.behindWindow`）采样桌面背景，`WindowConfigurator` 将窗口设为透明并让内容延伸到标题栏下。概览卡片使用 `.ultraThinMaterial` 和细边框。
@@ -127,6 +127,15 @@ hardware  wired  compressed  app  purgeable  cache  available
 ```text
 hardware  wired  compressed  active  inactive  spec  free  throt
 ```
+
+### vm_stat 页面
+
+侧边栏的 `vm_stat` 项会打开独立页面，展示 `vm_statistics64` 的原始计数器：
+
+- **页** — `free`、`active`、`inactive`、`speculative`、`throttled`、`wired down`、`purgeable`、`file-backed`、`anonymous`、`stored in compressor`、`occupied by compressor`。
+- **自启动以来的事件** — `translation faults`、`copy-on-write`、`zero filled`、`reactivated`、`purged`、`compressions`、`decompressions`、`pageins`、`pageouts`、`swapins`、`swapouts`、`object lookups`、`object hits`。
+
+数值为页数，带千位分隔以方便阅读。标题下方显示内核页大小和物理页总数。
 
 ### Memory Compression
 

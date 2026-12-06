@@ -7,18 +7,21 @@ import SwiftFreeCore
 /// sidebar list pick them up automatically.
 enum AppSection: String, CaseIterable, Identifiable {
     case overview
+    case vmStat
 
     var id: String { rawValue }
 
     var title: String {
         switch self {
         case .overview: return "Overview"
+        case .vmStat: return "vm_stat"
         }
     }
 
     var systemImage: String {
         switch self {
         case .overview: return "gauge"
+        case .vmStat: return "memorychip"
         }
     }
 }
@@ -100,6 +103,8 @@ struct ContentView: View {
         switch selection ?? .overview {
         case .overview:
             dashboard
+        case .vmStat:
+            vmStatPage
         }
     }
 
@@ -266,11 +271,91 @@ struct ContentView: View {
         }
     }
 
+    // MARK: - vm_stat Page
+
+    private var vmStatPage: some View {
+        ScrollView {
+            if let m = vm.info {
+                VStack(alignment: .leading, spacing: 16) {
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(settings.text("vm_stat (Physical Counters)", zh: "vm_stat（物理计数器）"))
+                            .font(.headline)
+                        Text(
+                            "\(settings.text("Page size", zh: "页大小")) \(h(m.pageSize / 1024)) · "
+                                + "\(m.totalPages.formatted()) \(settings.text("pages", zh: "页"))"
+                        )
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                    }
+
+                    Divider()
+
+                    statGroup(title: settings.text("Pages", zh: "页"), rows: [
+                        ("free", m.free),
+                        ("active", m.active),
+                        ("inactive", m.inactive),
+                        ("speculative", m.speculative),
+                        ("throttled", m.throttled),
+                        ("wired down", m.wired),
+                        ("purgeable", m.purgeable),
+                        ("file-backed", m.fileBacked),
+                        ("anonymous", m.anonymous),
+                        ("stored in compressor", m.compressorStored),
+                        ("occupied by compressor", m.compressorOccupied),
+                    ])
+
+                    Divider()
+
+                    statGroup(title: settings.text("Events since boot", zh: "自启动以来的事件"), rows: [
+                        ("translation faults", m.faults),
+                        ("copy-on-write", m.copyOnWrite),
+                        ("zero filled", m.zeroFilled),
+                        ("reactivated", m.reactivations),
+                        ("purged", m.purges),
+                        ("compressions", m.compressions),
+                        ("decompressions", m.decompressions),
+                        ("pageins", m.pageIns),
+                        ("pageouts", m.pageOuts),
+                        ("swapins", m.swapIns),
+                        ("swapouts", m.swapOuts),
+                        ("object lookups", m.lookups),
+                        ("object hits", m.hits),
+                    ])
+                }
+                .padding()
+            } else {
+                ProgressView(settings.text("Collecting...", zh: "正在采集…"))
+            }
+        }
+    }
+
+    private func statGroup(title: String, rows: [(String, UInt64)]) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text(title)
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+            Grid(alignment: .leading, horizontalSpacing: 24, verticalSpacing: 4) {
+                ForEach(Array(rows.enumerated()), id: \.offset) { _, row in
+                    GridRow {
+                        Text(row.0)
+                            .foregroundStyle(.secondary)
+                        Text(row.1.formatted())
+                            .monospacedDigit()
+                            .frame(minWidth: 120, alignment: .trailing)
+                    }
+                    .font(.system(.body, design: .monospaced))
+                }
+            }
+        }
+    }
+
     // MARK: - Helpers
     private func sectionTitle(_ section: AppSection) -> String {
         switch section {
         case .overview:
             return settings.text("Overview", zh: "概览")
+        case .vmStat:
+            return "vm_stat"
         }
     }
 

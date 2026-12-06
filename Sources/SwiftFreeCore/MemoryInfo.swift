@@ -24,6 +24,22 @@ public struct MemoryInfo {
     public let compressorStored: UInt64
     public let compressorOccupied: UInt64
 
+    /// Additional cumulative `vm_statistics64` counters. These are raw event
+    /// and page counts since boot, not byte sizes.
+    public let zeroFilled: UInt64
+    public let reactivations: UInt64
+    public let pageIns: UInt64
+    public let pageOuts: UInt64
+    public let faults: UInt64
+    public let copyOnWrite: UInt64
+    public let lookups: UInt64
+    public let hits: UInt64
+    public let purges: UInt64
+    public let decompressions: UInt64
+    public let compressions: UInt64
+    public let swapIns: UInt64
+    public let swapOuts: UInt64
+
     /// sysctl values in bytes.
     public let totalBytes: UInt64
     public let usableBytes: UInt64
@@ -39,6 +55,7 @@ public struct MemoryInfo {
 
     public var totalKB: UInt64 { totalBytes / 1024 }
     public var usableKB: UInt64 { usableBytes / 1024 }
+    public var totalPages: UInt64 { pageSize > 0 ? totalBytes / pageSize : 0 }
     public var hardwareKB: UInt64 {
         usableBytes > 0 && totalBytes > usableBytes
             ? (totalBytes - usableBytes) / 1024
@@ -129,6 +146,19 @@ public struct MemoryInfo {
             anonymous: UInt64(vmStat.internal_page_count),
             compressorStored: UInt64(vmStat.total_uncompressed_pages_in_compressor),
             compressorOccupied: UInt64(vmStat.compressor_page_count),
+            zeroFilled: UInt64(vmStat.zero_fill_count),
+            reactivations: UInt64(vmStat.reactivations),
+            pageIns: UInt64(vmStat.pageins),
+            pageOuts: UInt64(vmStat.pageouts),
+            faults: UInt64(vmStat.faults),
+            copyOnWrite: UInt64(vmStat.cow_faults),
+            lookups: UInt64(vmStat.lookups),
+            hits: UInt64(vmStat.hits),
+            purges: UInt64(vmStat.purges),
+            decompressions: UInt64(vmStat.decompressions),
+            compressions: UInt64(vmStat.compressions),
+            swapIns: UInt64(vmStat.swapins),
+            swapOuts: UInt64(vmStat.swapouts),
             totalBytes: totalBytes,
             usableBytes: usable,
             swapTotalKB: UInt64(xsu.xsu_total) / 1024,

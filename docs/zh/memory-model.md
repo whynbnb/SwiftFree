@@ -47,6 +47,8 @@ Shell 实现从命令输出中采集同样的信息：
 | `swapUsed` | `xsw_usage.xsu_used` | `vm.swapusage` 的 `used` | 已用 Swap |
 | `swapFree` | `xsw_usage.xsu_avail` | `vm.swapusage` 的 `free` | 可用 Swap |
 
+`MemoryInfo` 还会采集累计事件计数器：`zero_fill_count`、`reactivations`、`pageins`、`pageouts`、`faults`、`cow_faults`、`lookups`、`hits`、`purges`、`decompressions`、`compressions`、`swapins`、`swapouts`。这些值以页数或事件次数表示，出现在 App 的 `vm_stat` 页面，不参与 KB 派生指标。
+
 ## 3. 派生指标
 
 设 `pageKB = pageSize / 1024`。
