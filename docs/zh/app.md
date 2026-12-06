@@ -145,7 +145,7 @@ hardware  wired  compressed  app  purgeable  cache  available
 
 `详细` 入口紧跟在 `进程` 下方，用单个可滚动页面展示与命令行 `free -e` 相同的分组指标：
 
-- **内存 / Swap** — `Total`、`Used`、`Reusable` 三张卡片，随后是 `Swap Total`、`Swap Used`、`Swap Free`。
+- **内存 / Swap** — CLI 风格表格：`total`、`used`、`reusable` 三列，`Mem:` 与 `Swap:` 两行；Mem 行的 reusable 后注有 `(=purgeable + cache + available)`。
 - **Detail（逻辑层）** — `hardware`、`wired`、`compressed`、`app`、`purgeable`、`cache`、`available`。
 - **vm_stat（物理层）** — `hardware`、`wired`、`compressed`、`active`、`inactive`、`spec`、`free`、`throt`。
 - **内存压缩** — `compressed`、`original`、`ratio`、`saved`。

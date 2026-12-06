@@ -1233,25 +1233,60 @@ struct ContentView: View {
     }
 
     private func expertMemorySection(_ m: MemoryInfo) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Text(settings.text("Mem / Swap", zh: "内存 / Swap"))
-                .font(.subheadline)
-                .foregroundStyle(.secondary)
-
-            HStack(spacing: 20) {
-                memCard(settings.text("Total", zh: "总量"), m.totalKB, color: .primary)
-                memCard(settings.text("Used", zh: "已用"), m.usedKB, color: usageColor(m.usedPercent))
-                memCard(settings.text("Reusable", zh: "可回收"), m.reusableKB, color: .green)
+        Grid(alignment: .trailing, horizontalSpacing: 16, verticalSpacing: 4) {
+            GridRow {
+                Text("")
+                    .gridColumnAlignment(.leading)
+                Text("total")
+                    .font(.system(.caption, design: .monospaced))
+                    .foregroundStyle(.secondary)
+                Text("used")
+                    .font(.system(.caption, design: .monospaced))
+                    .foregroundStyle(.secondary)
+                Text("reusable")
+                    .font(.system(.caption, design: .monospaced))
+                    .foregroundStyle(.secondary)
+                Text("")
             }
 
-            HStack(spacing: 20) {
-                memCard(settings.text("Swap Total", zh: "Swap 总量"), m.swapTotalKB, color: .primary)
-                memCard(
-                    settings.text("Swap Used", zh: "Swap 已用"),
-                    m.swapUsedKB,
-                    color: usageColor(m.swapUsedPercent)
-                )
-                memCard(settings.text("Swap Free", zh: "Swap 可用"), m.swapFreeKB, color: .green)
+            GridRow {
+                Text("Mem:")
+                    .font(.system(.body, design: .monospaced))
+                    .foregroundStyle(.cyan)
+                    .gridColumnAlignment(.leading)
+                Text(h(m.totalKB))
+                    .font(.system(.body, design: .monospaced).weight(.semibold))
+                    .foregroundStyle(.primary)
+                    .help(settings.text("Physical memory installed.", zh: "已安装的物理内存。"))
+                Text(h(m.usedKB))
+                    .font(.system(.body, design: .monospaced).weight(.semibold))
+                    .foregroundStyle(.red)
+                    .help(settings.text("Total minus reusable memory.", zh: "总量减去可回收内存。"))
+                Text(h(m.reusableKB))
+                    .font(.system(.body, design: .monospaced).weight(.semibold))
+                    .foregroundStyle(.green)
+                    .help(settings.text("Purgeable plus cache plus available.", zh: "purgeable、cache 与 available 之和。"))
+                Text("(=purgeable + cache + available)")
+                    .font(.system(.caption, design: .monospaced))
+                    .foregroundStyle(.tertiary)
+                    .gridColumnAlignment(.leading)
+            }
+
+            GridRow {
+                Text("Swap:")
+                    .font(.system(.body, design: .monospaced))
+                    .foregroundStyle(.cyan)
+                    .gridColumnAlignment(.leading)
+                Text(h(m.swapTotalKB))
+                    .font(.system(.body, design: .monospaced))
+                    .help(settings.text("Total swap space.", zh: "Swap 总量。"))
+                Text(h(m.swapUsedKB))
+                    .font(.system(.body, design: .monospaced))
+                    .help(settings.text("Swap currently in use.", zh: "当前已使用的 Swap。"))
+                Text(h(m.swapFreeKB))
+                    .font(.system(.body, design: .monospaced))
+                    .help(settings.text("Swap currently free.", zh: "当前可用的 Swap。"))
+                Text("")
             }
         }
     }

@@ -145,7 +145,7 @@ The `Processes` page shows the top memory consumers (15 by default, adjustable i
 
 The `Details` entry sits directly below `Processes` and shows the same grouped counters as the CLI's `free -e` in one scrolling page:
 
-- **Mem / Swap** — `Total`, `Used`, and `Reusable` cards, followed by `Swap Total`, `Swap Used`, and `Swap Free`.
+- **Mem / Swap** — a CLI-style table with `total`, `used`, and `reusable` columns across `Mem:` and `Swap:` rows; the Mem row notes `(=purgeable + cache + available)`.
 - **Detail (logic layer)** — `hardware`, `wired`, `compressed`, `app`, `purgeable`, `cache`, `available`.
 - **vm_stat (physical layer)** — `hardware`, `wired`, `compressed`, `active`, `inactive`, `spec`, `free`, `throt`.
 - **Memory compression** — `compressed`, `original`, `ratio`, `saved`.
