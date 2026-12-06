@@ -17,6 +17,18 @@ enum AppLanguage: String, CaseIterable, Identifiable {
     var id: String { rawValue }
 }
 
+/// Which value the menu bar item shows.
+///
+/// The number and the tint always describe the same metric, so a green item
+/// never means "high memory usage" and a red item never means "normal
+/// pressure".
+enum MenuBarMetric: String, CaseIterable, Identifiable {
+    case memory
+    case pressure
+
+    var id: String { rawValue }
+}
+
 /// User preferences persisted in `UserDefaults`.
 ///
 /// The resolved language controls the in-app strings; technical metric names
@@ -34,6 +46,12 @@ final class AppSettings: ObservableObject {
 
     @Published var menuBarEnabled: Bool {
         didSet { defaults.set(menuBarEnabled, forKey: Keys.menuBarEnabled) }
+    }
+
+    /// Metric shown by the menu bar item. Its label and colour both follow
+    /// this choice.
+    @Published var menuBarMetric: MenuBarMetric {
+        didSet { defaults.set(menuBarMetric.rawValue, forKey: Keys.menuBarMetric) }
     }
 
     /// Whether the Processes page ranks by RSS instead of `phys_footprint`.
@@ -72,6 +90,7 @@ final class AppSettings: ObservableObject {
         static let theme = "settings.theme"
         static let language = "settings.language"
         static let menuBarEnabled = "settings.menuBarEnabled"
+        static let menuBarMetric = "settings.menuBarMetric"
         static let processUseRSS = "settings.processUseRSS"
         static let processPrecise = "settings.processPrecise"
         static let processTopCount = "settings.processTopCount"
@@ -85,6 +104,7 @@ final class AppSettings: ObservableObject {
         theme = AppTheme(rawValue: defaults.string(forKey: Keys.theme) ?? "") ?? .system
         language = AppLanguage(rawValue: defaults.string(forKey: Keys.language) ?? "") ?? .system
         menuBarEnabled = defaults.object(forKey: Keys.menuBarEnabled) as? Bool ?? true
+        menuBarMetric = MenuBarMetric(rawValue: defaults.string(forKey: Keys.menuBarMetric) ?? "") ?? .memory
         processUseRSS = defaults.object(forKey: Keys.processUseRSS) as? Bool ?? false
         processPrecise = defaults.object(forKey: Keys.processPrecise) as? Bool ?? false
         processTopCount = min(max(defaults.object(forKey: Keys.processTopCount) as? Int ?? 15, 1), 200)

@@ -136,6 +136,24 @@ struct SettingsView: View {
                     settings.text("Show menu bar icon", zh: "显示菜单栏图标"),
                     isOn: $settings.menuBarEnabled
                 )
+                Picker(
+                    settings.text("Menu bar shows", zh: "菜单栏显示"),
+                    selection: $settings.menuBarMetric
+                ) {
+                    Text(settings.text("Memory usage", zh: "内存占用"))
+                        .tag(MenuBarMetric.memory)
+                    Text(settings.text("Memory pressure", zh: "内存压力"))
+                        .tag(MenuBarMetric.pressure)
+                }
+                .pickerStyle(.segmented)
+                Text(
+                    settings.text(
+                        "Usage colours: green up to 50%, orange 50–80%, red above 80%. Pressure colours: green normal, orange warning, red critical. The icon and number follow the same metric.",
+                        zh: "占用口径：50% 及以下为绿色，50–80% 为橙色，高于 80% 为红色。压力口径：正常绿色、警告橙色、严重红色。图标与数字使用同一口径。"
+                    )
+                )
+                .font(.caption)
+                .foregroundStyle(.secondary)
                 Text(
                     settings.text(
                         "When off, SwiftFree leaves the menu bar and quits after the last window closes.",

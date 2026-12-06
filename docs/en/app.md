@@ -54,7 +54,7 @@ The bundle is not code-signed or notarized. It is intended for local use; distri
 | File | Responsibility |
 |---|---|
 | `Sources/SwiftFreeApp/SwiftFreeApp.swift` | `@main` entry point, shared monitor/settings, window scenes, app menu commands |
-| `Sources/SwiftFreeApp/AppSettings.swift` | Persisted theme, language, and menu bar preferences; UI strings |
+| `Sources/SwiftFreeApp/AppSettings.swift` | Persisted theme, language, menu-bar visibility and metric; UI strings |
 | `Sources/SwiftFreeApp/StatusBarController.swift` | Menu bar status item, interval submenu, lock and refresh actions, Activity Monitor shortcut |
 | `Sources/SwiftFreeApp/MemoryPressure+App.swift` | Memory-pressure colours, menu bar tint, and localized level titles |
 | `Sources/SwiftFreeApp/StateExport.swift` | JSON export schema for the current memory and process snapshot |
@@ -192,8 +192,11 @@ The refresh interval is available in two places:
 
 **Menu bar status item**
 
-- Shows the memory-chip icon and the current used percentage, for example `84%`. The icon and percentage are tinted **green** (normal), **amber** (warning), or **red** (critical) from the kernel memory-pressure level, and the tooltip names the current level.
-- Clicking it opens a menu with a live usage summary.
+- The menu bar item follows the **Menu bar shows** setting: **Memory usage** (memory-chip icon, used percentage) or **Memory pressure** (gauge icon, pressure percentage).
+- In **Memory usage** mode the number and tint both describe usage: green up to 50%, orange 50–80%, red above 80%.
+- In **Memory pressure** mode they both follow the kernel level: green normal, amber warning, red critical. The tooltip names the level and, when available, the pressure percentage.
+- The dropdown summary matches the selected metric, so the number, colour, and summary never mix usage and pressure.
+- Clicking it opens a menu with the selected metric's live summary.
 - **Refresh Interval** is a submenu with `1 second`, `2 seconds`, `5 seconds`, and `10 seconds`; the active value has a checkmark.
 - The same menu provides **Refresh Now**, **Lock Updates**, **Open Main Window**, **Activity Monitor**, **Settings…**, **About**, **Restart**, and **Quit**. **Activity Monitor** opens the system's `/System/Applications/Utilities/Activity Monitor.app` for comparison with SwiftFree's readings.
 - The status menu keeps labels short: app-name repetition is avoided, and **Quit** has no keyboard shortcut in this menu.
@@ -243,10 +246,10 @@ Open it from **SwiftFree > Settings…** (`⌘,`) or the menu bar item's **Setti
 - **Interface** — `System`, `中文`, or `English`. Switching language updates the dashboard, About window, status menu, and Settings immediately. Technical metric names such as `wired`, `compressed`, and `purgeable` intentionally remain in English to match the CLI and system counters.
 - **Startup** — `Open at login` registers the app through `SMAppService`. The toggle reads the live system status, so changes made in **System Settings > General > Login Items** appear when the Settings window becomes active. If macOS reports `requiresApproval`, the toggle opens the Login Items pane instead of registering again. Keep the app in `/Applications`; a login item registered from `build/` points at that temporary path.
 - **Processes** — `Top processes` adjusts how many rows the Processes page collects, from 1 to 200. The default is 15.
-- **Display** — `Show memory and swap bars`, `Show memory pressure`, and `Show vm_stat`; all three are on by default. Hiding vm_stat removes both the sidebar entry and the Overview vm_stat/compression summary. Hiding the bars removes the memory and swap bars, while hiding the pressure card removes the card; the menu bar colour still reflects pressure.
-- **Menu Bar** — toggles the status item. When it is off, SwiftFree removes its `NSStatusItem`, no longer occupies the menu bar, and quits after the last window closes.
+- **Display** — `Show memory and swap bars`, `Show memory pressure`, and `Show vm_stat`; all three are on by default. Hiding vm_stat removes both the sidebar entry and the Overview vm_stat/compression summary. Hiding the bars removes the memory and swap bars, while hiding the pressure card removes the card; the menu bar is unaffected.
+- **Menu Bar** — toggles the status item and chooses `Memory usage` or `Memory pressure`. The icon, number, colour, tooltip, and dropdown summary all follow that metric. When the item is off, SwiftFree removes its `NSStatusItem`, no longer occupies the menu bar, and quits after the last window closes.
 
-Theme, language, display visibility, and menu bar visibility persist across launches. The Processes page's RSS, Precise, and row-count preferences are persisted as `settings.processUseRSS`, `settings.processPrecise`, and `settings.processTopCount`; the display switches use `settings.showUsageBars`, `settings.showMemoryPressure`, and `settings.showVMStat`. The refresh interval and lock state do not.
+Theme, language, display visibility, menu bar visibility, and the menu bar metric persist across launches. The Processes page's RSS, Precise, and row-count preferences are persisted as `settings.processUseRSS`, `settings.processPrecise`, and `settings.processTopCount`; the display switches use `settings.showUsageBars`, `settings.showMemoryPressure`, and `settings.showVMStat`; the menu bar metric uses `settings.menuBarMetric`. The refresh interval and lock state do not.
 
 ## 7. Color rules
 
@@ -258,7 +261,8 @@ Theme, language, display visibility, and menu bar visibility persist across laun
 | Non-reclaimable values | Red or dim red |
 | Physical-layer values | Secondary, except free/throttled in green |
 | Process memory | Green < 100 MiB, orange 100–500 MiB, purple 500 MiB–1 GiB, red ≥ 1 GiB |
-| Memory pressure badge, bar, and menu bar item | Green (normal), amber (warning), red (critical), following `kern.memorystatus_vm_pressure_level` |
+| Menu bar in Memory usage mode | Green ≤ 50%, orange 50–80%, red > 80%, matching the usage bars |
+| Memory pressure badge, bar, and menu bar in Memory pressure mode | Green (normal), amber (warning), red (critical), following `kern.memorystatus_vm_pressure_level` |
 
 These thresholds are presentation-only; they do not change the underlying metrics.
 

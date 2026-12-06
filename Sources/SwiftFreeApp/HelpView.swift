@@ -155,16 +155,16 @@ struct HelpView: View {
                     "默认每 2 秒刷新一次。计时器菜单可切换为 1、2、5 或 10 秒。"
                 )
                 bullet(
-                    "Lock pauses automatic refresh; Refresh Now still updates once. The menu bar shows used %; its colour follows memory pressure.",
-                    "锁定会暂停自动刷新，立即刷新仍可手动更新一次。菜单栏显示已用百分比，颜色跟随内存压力。"
+                    "Lock pauses automatic refresh; Refresh Now still updates once. The menu bar number and colour follow the same metric, chosen in Settings: memory usage or memory pressure.",
+                    "锁定会暂停自动刷新，立即刷新仍可手动更新一次。菜单栏的数字与颜色使用同一口径，可在设置中选择：内存占用或内存压力。"
                 )
                 bullet(
                     "The More menu exports JSON, saves a screenshot, and copies a short summary.",
                     "更多菜单可导出 JSON、保存截图，或复制一段简短摘要。"
                 )
                 bullet(
-                    "Settings (⌘,) controls language, theme, process row count, display sections, and the menu bar icon.",
-                    "设置（⌘,）可调整语言、主题、进程行数、显示区块与菜单栏图标。"
+                    "Settings (⌘,) controls language, theme, process row count, display sections, and the menu bar icon and metric.",
+                    "设置（⌘,）可调整语言、主题、进程行数、显示区块，以及菜单栏图标与口径。"
                 )
                 bullet(
                     "Usage bars are green up to 50%, yellow to 80%, then red. Process rows step through green, orange, purple, and red at 100 MiB, 500 MiB, and 1 GiB.",

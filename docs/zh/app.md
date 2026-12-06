@@ -54,7 +54,7 @@ open build/SwiftFree.app
 | 文件 | 职责 |
 |---|---|
 | `Sources/SwiftFreeApp/SwiftFreeApp.swift` | `@main` 入口、共享监视器/设置、窗口场景、应用菜单命令 |
-| `Sources/SwiftFreeApp/AppSettings.swift` | 持久化主题、语言、菜单栏设置与界面文案 |
+| `Sources/SwiftFreeApp/AppSettings.swift` | 持久化主题、语言、菜单栏显示与口径，以及界面文案 |
 | `Sources/SwiftFreeApp/StatusBarController.swift` | 菜单栏状态项、间隔子菜单、锁定与刷新操作、活动监视器快捷入口 |
 | `Sources/SwiftFreeApp/MemoryPressure+App.swift` | 内存压力配色、菜单栏着色与本地化等级名称 |
 | `Sources/SwiftFreeApp/StateExport.swift` | 当前内存与进程快照的 JSON 导出结构 |
@@ -192,8 +192,11 @@ hardware  wired  compressed  active  inactive  spec  free  throt
 
 **菜单栏状态项**
 
-- 显示内存芯片图标和当前已用百分比，例如 `84%`。图标与百分比会根据内核内存压力等级显示为 **绿色**（正常）、**橙色**（警告）或 **红色**（严重），悬停提示会给出当前等级。
-- 点击后显示菜单和使用情况摘要。
+- 菜单栏项目跟随设置中的 **菜单栏显示**：**内存占用**（内存芯片图标 + 已用百分比）或 **内存压力**（仪表盘图标 + 压力百分比）。
+- **内存占用** 口径下，数字与颜色都表示占用：50% 及以下绿色，50–80% 橙色，高于 80% 红色。
+- **内存压力** 口径下，数字与颜色都跟随内核等级：绿色正常、橙色警告、红色严重；悬停提示会给出等级，并在可用时给压力百分比。
+- 下拉菜单的摘要与所选口径一致，数字、颜色和摘要不会混用两种语义。
+- 点击后显示菜单和当前口径的实时摘要。
 - **刷新间隔** 子菜单提供 `1 秒`、`2 秒`、`5 秒`、`10 秒`，当前值带勾选。
 - 同一个菜单还提供 **立即刷新**、**锁定刷新**、**打开主界面**、**活动监视器**、**设置…**、**关于**、**重启** 和 **退出**。**活动监视器** 会打开系统的 `/System/Applications/Utilities/Activity Monitor.app`，方便与 SwiftFree 的读数对照。
 - 菜单文案保持简短，不重复 App 名称；该菜单中的 **退出** 不带快捷键。
@@ -243,10 +246,10 @@ hardware  wired  compressed  active  inactive  spec  free  throt
 - **界面** — `跟随系统`、`中文`、`English`。切换后仪表盘、关于窗口、菜单栏菜单和设置窗口立即更新；`wired`、`compressed`、`purgeable` 等技术指标名保持英文，与 CLI 和系统计数器一致。
 - **启动** — `登录时启动` 通过 `SMAppService` 注册登录项。开关读取系统实时状态，因此在 **系统设置 > 通用 > 登录项** 中的改动会在设置窗口重新激活时同步显示。若系统返回 `requiresApproval`，开关会打开登录项设置而不是重复注册。请把应用放在 `/Applications`；从 `build/` 注册的登录项会指向该临时路径。
 - **进程** — `进程显示数量` 调整 Processes 页面采集的行数，范围 1–200，默认 15。
-- **显示** — `显示内存与 Swap 进度条`、`显示内存压力`、`显示 vm_stat`，三项默认开启。关闭 vm_stat 会同时移除侧边栏入口与概览中的 vm_stat/压缩摘要；关闭进度条会隐藏内存与 Swap 两条 bar；关闭内存压力会隐藏压力卡片，但菜单栏颜色仍反映压力。
-- **菜单栏** — 控制是否显示状态项。关闭后 SwiftFree 会移除 `NSStatusItem`，不再占用菜单栏，并在关闭最后一个窗口后退出。
+- **显示** — `显示内存与 Swap 进度条`、`显示内存压力`、`显示 vm_stat`，三项默认开启。关闭 vm_stat 会同时移除侧边栏入口与概览中的 vm_stat/压缩摘要；关闭进度条会隐藏内存与 Swap 两条 bar；关闭内存压力会隐藏压力卡片，不影响菜单栏。
+- **菜单栏** — 控制是否显示状态项，并可选择 `内存占用` 或 `内存压力`。图标、数字、颜色、悬停提示和下拉摘要都跟随该口径。关闭后 SwiftFree 会移除 `NSStatusItem`，不再占用菜单栏，并在关闭最后一个窗口后退出。
 
-主题、语言、显示开关和菜单栏显示状态会跨启动保存；“进程”页面的 RSS、精确与显示数量偏好通过 `settings.processUseRSS`、`settings.processPrecise` 与 `settings.processTopCount` 持久化，显示开关使用 `settings.showUsageBars`、`settings.showMemoryPressure` 与 `settings.showVMStat`；刷新间隔和锁定状态不会。
+主题、语言、显示开关、菜单栏显示状态和菜单栏口径会跨启动保存；“进程”页面的 RSS、精确与显示数量偏好通过 `settings.processUseRSS`、`settings.processPrecise` 与 `settings.processTopCount` 持久化，显示开关使用 `settings.showUsageBars`、`settings.showMemoryPressure` 与 `settings.showVMStat`，菜单栏口径使用 `settings.menuBarMetric`；刷新间隔和锁定状态不会。
 
 ## 7. 颜色规则
 
@@ -258,7 +261,8 @@ hardware  wired  compressed  active  inactive  spec  free  throt
 | 不可回收项 | 红色或暗红色 |
 | 物理层数值 | 次要色，free/throttled 为绿色 |
 | 进程内存 | 绿色 < 100 MiB，橙色 100–500 MiB，紫色 500 MiB–1 GiB，红色 ≥ 1 GiB |
-| 内存压力徽标、压力条与菜单栏 | 绿色（正常）、橙色（警告）、红色（严重），跟随 `kern.memorystatus_vm_pressure_level` |
+| 菜单栏（内存占用口径） | ≤ 50% 绿色，50–80% 橙色，> 80% 红色，与使用率进度条一致 |
+| 内存压力徽标、压力条与菜单栏（内存压力口径） | 绿色（正常）、橙色（警告）、红色（严重），跟随 `kern.memorystatus_vm_pressure_level` |
 
 这些阈值只影响展示，不改变底层指标。
 

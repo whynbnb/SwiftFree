@@ -42,12 +42,23 @@ final class StatusBarController: NSObject {
     private func configureButton() {
         guard let button = statusItem.button else { return }
 
-        let image = NSImage(systemSymbolName: "memorychip", accessibilityDescription: "SwiftFree")
+        let image = NSImage(systemSymbolName: metricSymbol, accessibilityDescription: "SwiftFree")
         image?.isTemplate = true
         button.image = image
         button.imagePosition = .imageLeading
         button.font = .monospacedDigitSystemFont(ofSize: NSFont.systemFontSize, weight: .regular)
         button.toolTip = settings.text("SwiftFree memory monitor", zh: "SwiftFree 内存监视器")
+    }
+
+    /// The icon hints at the selected metric: a memory chip for usage and a
+    /// gauge for pressure.
+    private var metricSymbol: String {
+        switch settings.menuBarMetric {
+        case .memory:
+            return "memorychip"
+        case .pressure:
+            return "gauge.with.dots.needle.50percent"
+        }
     }
 
     private func configureMenu() {
@@ -171,6 +182,15 @@ final class StatusBarController: NSObject {
             .receive(on: RunLoop.main)
             .sink { [weak self] _ in self?.rebuildMenu() }
             .store(in: &cancellables)
+
+        settings.$menuBarMetric
+            .dropFirst()
+            .receive(on: RunLoop.main)
+            .sink { [weak self] _ in
+                self?.configureButton()
+                self?.updateContent()
+            }
+            .store(in: &cancellables)
     }
 
     private func rebuildMenu() {
@@ -181,51 +201,85 @@ final class StatusBarController: NSObject {
 
     private func updateContent() {
         guard let info = monitor.info else {
-            setStatusTitle("—", color: .secondaryLabelColor)
+            setStatusTitle(
+                "—",
+                color: .secondaryLabelColor,
+                symbol: metricSymbol,
+                accessibilityLabel: settings.text("SwiftFree memory monitor", zh: "SwiftFree 内存监视器")
+            )
             summaryItem.title = settings.text("Collecting…", zh: "正在采集…")
             updateMenuState()
             return
         }
 
-        let percent = Int(info.usedPercent.rounded())
+        let usedPercent = Int(info.usedPercent.rounded())
         let used = MemoryInfo.humanReadable(info.usedKB)
         let total = MemoryInfo.humanReadable(info.totalKB)
         let pressure = info.pressureLevel
+        let pressurePercent = info.pressurePercent.map { Int($0.rounded()) }
+        let pressurePercentSuffix = pressurePercent.map { " · \($0)%" } ?? ""
+        let pressureDetailSuffix = pressurePercent.map { " (\($0)%)" } ?? ""
+        let pressureDetailSuffixZh = pressurePercent.map { "（\($0)%）" } ?? ""
 
-        setStatusTitle("\(percent)%", color: pressure.menuBarColor)
-        statusItem.button?.toolTip = settings.text(
-            "SwiftFree · Memory pressure: \(pressure.title(settings))",
-            zh: "SwiftFree · 内存压力：\(pressure.title(settings))"
-        )
-        summaryItem.title = settings.text(
-            "Used \(percent)% · \(used) of \(total)",
-            zh: "已用 \(percent)% · \(used) / \(total)"
-        )
+        switch settings.menuBarMetric {
+        case .memory:
+            setStatusTitle(
+                "\(usedPercent)%",
+                color: memoryMenuBarColor(info.usedPercent),
+                symbol: metricSymbol,
+                accessibilityLabel: settings.text(
+                    "SwiftFree memory used \(usedPercent)%, pressure \(pressure.title(settings))",
+                    zh: "SwiftFree 内存已用 \(usedPercent)%，压力\(pressure.title(settings))"
+                )
+            )
+            statusItem.button?.toolTip = settings.text(
+                "SwiftFree · Memory used \(usedPercent)% (\(used) of \(total))\nPressure: \(pressure.title(settings))",
+                zh: "SwiftFree · 已用内存 \(usedPercent)%（\(used) / \(total)）\n内存压力：\(pressure.title(settings))"
+            )
+            summaryItem.title = settings.text(
+                "Used \(usedPercent)% · \(used) of \(total)",
+                zh: "已用 \(usedPercent)% · \(used) / \(total)"
+            )
+
+        case .pressure:
+            setStatusTitle(
+                pressurePercent.map { "\($0)%" } ?? "—",
+                color: pressure.menuBarColor,
+                symbol: metricSymbol,
+                accessibilityLabel: settings.text(
+                    "SwiftFree memory pressure \(pressure.title(settings))" + (pressurePercent.map { ", \($0)%" } ?? ""),
+                    zh: "SwiftFree 内存压力\(pressure.title(settings))" + (pressurePercent.map { "，\($0)%" } ?? "")
+                )
+            )
+            statusItem.button?.toolTip = settings.text(
+                "SwiftFree · Memory pressure: \(pressure.title(settings))" + pressureDetailSuffix,
+                zh: "SwiftFree · 内存压力：\(pressure.title(settings))" + pressureDetailSuffixZh
+            )
+            summaryItem.title = settings.text(
+                "Pressure \(pressure.title(settings))" + pressurePercentSuffix,
+                zh: "内存压力 \(pressure.title(settings))" + pressurePercentSuffix
+            )
+        }
+
         updateMenuState()
     }
 
-    private func setStatusTitle(_ title: String, color: NSColor) {
+    private func setStatusTitle(
+        _ title: String,
+        color: NSColor,
+        symbol: String,
+        accessibilityLabel: String
+    ) {
         guard let button = statusItem.button else { return }
-        button.image = makeStatusImage(title: title, color: color)
+        button.image = makeStatusImage(symbol: symbol, title: title, color: color)
         button.imagePosition = .imageOnly
         button.title = ""
-
-        let pressureTitle = monitor.info?.pressureLevel.title(settings)
-        let label: String
-        if let pressureTitle {
-            label = settings.text(
-                "SwiftFree memory \(title), pressure \(pressureTitle)",
-                zh: "SwiftFree 内存 \(title)，压力 \(pressureTitle)"
-            )
-        } else {
-            label = settings.text("SwiftFree memory \(title)", zh: "SwiftFree 内存 \(title)")
-        }
-        button.setAccessibilityLabel(label)
+        button.setAccessibilityLabel(accessibilityLabel)
     }
 
     /// Draws the icon and percentage into one non-template image so the
-    /// pressure colour survives the menu bar's vibrant/template rendering.
-    private func makeStatusImage(title: String, color: NSColor) -> NSImage {
+    /// metric colour survives the menu bar's vibrant/template rendering.
+    private func makeStatusImage(symbol: String, title: String, color: NSColor) -> NSImage {
         let font = NSFont.monospacedDigitSystemFont(ofSize: NSFont.systemFontSize, weight: .regular)
         let attributes: [NSAttributedString.Key: Any] = [
             .font: font,
@@ -238,7 +292,7 @@ final class StatusBarController: NSObject {
             weight: .regular
         )
         .applying(NSImage.SymbolConfiguration(paletteColors: [color]))
-        let icon = NSImage(systemSymbolName: "memorychip", accessibilityDescription: nil)?
+        let icon = NSImage(systemSymbolName: symbol, accessibilityDescription: nil)?
             .withSymbolConfiguration(symbolConfiguration) ?? NSImage(size: .zero)
         let iconSize = icon.size
         let gap: CGFloat = 4
@@ -262,6 +316,14 @@ final class StatusBarController: NSObject {
         }
         image.isTemplate = false
         return image
+    }
+
+    /// Green below 50%, orange up to 80%, red above. The thresholds match the
+    /// Overview usage bar; orange replaces menu-bar yellow for legibility.
+    private func memoryMenuBarColor(_ percent: Double) -> NSColor {
+        if percent > 80 { return .systemRed }
+        if percent > 50 { return .systemOrange }
+        return .systemGreen
     }
 
     private func updateMenuState() {
