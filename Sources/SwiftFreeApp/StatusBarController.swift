@@ -104,6 +104,14 @@ final class StatusBarController: NSObject {
         openItem.target = self
         menu.addItem(openItem)
 
+        let activityItem = NSMenuItem(
+            title: settings.text("Activity Monitor", zh: "活动监视器"),
+            action: #selector(openActivityMonitor),
+            keyEquivalent: ""
+        )
+        activityItem.target = self
+        menu.addItem(activityItem)
+
         let settingsItem = NSMenuItem(
             title: settings.text("Settings…", zh: "设置…"),
             action: #selector(showPreferences),
@@ -215,6 +223,11 @@ final class StatusBarController: NSObject {
 
     @objc private func openMain() {
         onOpenMain?()
+    }
+
+    @objc private func openActivityMonitor() {
+        let url = URL(fileURLWithPath: "/System/Applications/Utilities/Activity Monitor.app")
+        NSWorkspace.shared.openApplication(at: url, configuration: NSWorkspace.OpenConfiguration())
     }
 
     @objc private func openAbout() {

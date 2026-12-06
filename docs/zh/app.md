@@ -55,7 +55,7 @@ open build/SwiftFree.app
 |---|---|
 | `Sources/SwiftFreeApp/SwiftFreeApp.swift` | `@main` 入口、共享监视器/设置、窗口场景、应用菜单命令 |
 | `Sources/SwiftFreeApp/AppSettings.swift` | 持久化主题、语言、菜单栏设置与界面文案 |
-| `Sources/SwiftFreeApp/StatusBarController.swift` | 菜单栏状态项、间隔子菜单、锁定与刷新操作 |
+| `Sources/SwiftFreeApp/StatusBarController.swift` | 菜单栏状态项、间隔子菜单、锁定与刷新操作、活动监视器快捷入口 |
 | `Sources/SwiftFreeApp/ContentView.swift` | 左右分栏与仪表盘分区 |
 | `Sources/SwiftFreeApp/MemoryViewModel.swift` | 定时刷新、锁定状态、进程列表采集与发布快照 |
 | `Sources/SwiftFreeApp/SettingsView.swift` | 设置窗口：外观、语言、进程数量、菜单栏 |
@@ -169,7 +169,7 @@ hardware  wired  compressed  active  inactive  spec  free  throt
 - 显示内存芯片图标和当前已用百分比，例如 `84%`。
 - 点击后显示菜单和使用情况摘要。
 - **刷新间隔** 子菜单提供 `1 秒`、`2 秒`、`5 秒`、`10 秒`，当前值带勾选。
-- 同一个菜单还提供 **立即刷新**、**锁定刷新**、**打开主界面**、**设置…**、**关于**、**重启** 和 **退出**。
+- 同一个菜单还提供 **立即刷新**、**锁定刷新**、**打开主界面**、**活动监视器**、**设置…**、**关于**、**重启** 和 **退出**。**活动监视器** 会打开系统的 `/System/Applications/Utilities/Activity Monitor.app`，方便与 SwiftFree 的读数对照。
 - 菜单文案保持简短，不重复 App 名称；该菜单中的 **退出** 不带快捷键。
 
 **窗口标题栏**

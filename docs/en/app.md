@@ -55,7 +55,7 @@ The bundle is not code-signed or notarized. It is intended for local use; distri
 |---|---|
 | `Sources/SwiftFreeApp/SwiftFreeApp.swift` | `@main` entry point, shared monitor/settings, window scenes, app menu commands |
 | `Sources/SwiftFreeApp/AppSettings.swift` | Persisted theme, language, and menu bar preferences; UI strings |
-| `Sources/SwiftFreeApp/StatusBarController.swift` | Menu bar status item, interval submenu, lock and refresh actions |
+| `Sources/SwiftFreeApp/StatusBarController.swift` | Menu bar status item, interval submenu, lock and refresh actions, Activity Monitor shortcut |
 | `Sources/SwiftFreeApp/ContentView.swift` | Sidebar/detail split view and dashboard sections |
 | `Sources/SwiftFreeApp/MemoryViewModel.swift` | Timer-driven refresh, lock state, process-list collection, and published snapshot |
 | `Sources/SwiftFreeApp/SettingsView.swift` | Settings window: appearance, language, process count, menu bar |
@@ -169,7 +169,7 @@ The refresh interval is available in two places:
 - Shows the memory-chip icon and the current used percentage, for example `84%`.
 - Clicking it opens a menu with a live usage summary.
 - **Refresh Interval** is a submenu with `1 second`, `2 seconds`, `5 seconds`, and `10 seconds`; the active value has a checkmark.
-- The same menu provides **Refresh Now**, **Lock Updates**, **Open Main Window**, **Settings…**, **About**, **Restart**, and **Quit**.
+- The same menu provides **Refresh Now**, **Lock Updates**, **Open Main Window**, **Activity Monitor**, **Settings…**, **About**, **Restart**, and **Quit**. **Activity Monitor** opens the system's `/System/Applications/Utilities/Activity Monitor.app` for comparison with SwiftFree's readings.
 - The status menu keeps labels short: app-name repetition is avoided, and **Quit** has no keyboard shortcut in this menu.
 
 **Window header**
