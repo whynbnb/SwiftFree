@@ -26,10 +26,15 @@ SwiftFree 是一个 macOS 内存使用查看工具。它把内核的原始虚拟
 | `Sources/SwiftFreeCli/main.swift` | CLI 参数解析与循环 |
 | `Sources/SwiftFreeCli/Formatter.swift` | CLI Table、CSV、TSV 渲染 |
 | `Sources/SwiftFreeApp/ContentView.swift` | 左右分栏与仪表盘界面 |
-| `Sources/SwiftFreeApp/MemoryViewModel.swift` | 定时刷新与锁定状态 |
-| `Sources/SwiftFreeApp/AppSettings.swift` | 持久化主题、语言与菜单栏设置 |
+| `Sources/SwiftFreeApp/MemoryIdentity.swift` | Detail 分段控件与列高亮使用的恒等关系分组 |
+| `Sources/SwiftFreeApp/MemoryPressure+App.swift` | 内存压力配色、菜单栏着色与本地化等级名称 |
+| `Sources/SwiftFreeApp/StateExport.swift` | 当前内存与进程快照的 JSON 导出结构 |
+| `Sources/SwiftFreeApp/MemoryViewModel.swift` | 定时刷新、锁定状态与进程列表采集 |
+| `Sources/SwiftFreeApp/AppSettings.swift` | 持久化主题、语言、显示、进程、菜单栏与登录项偏好，以及界面文案 |
 | `Sources/SwiftFreeApp/StatusBarController.swift` | 菜单栏读数、间隔子菜单、锁定与刷新操作 |
-| `Sources/SwiftFreeApp/SettingsView.swift` | 外观、界面、进程数量与菜单栏设置 |
+| `Sources/SwiftFreeApp/SettingsView.swift` | 通用、启动、显示、进程数量与菜单栏设置 |
+| `Sources/SwiftFreeApp/LaunchAtLogin.swift` | 登录项开关的 `SMAppService` 封装 |
+| `Sources/SwiftFreeApp/HelpView.swift` | 分 tab 介绍界面、内存模型、进程口径与排查建议的帮助窗口 |
 | `Sources/SwiftFreeApp/SwiftFreeApp.swift` | `@main` 应用入口与窗口场景 |
 | `Sources/SwiftFreeApp/AboutView.swift` | 关于窗口与应用菜单集成 |
 | `Sources/SwiftFreeApp/Resources/Assets.xcassets` | Xcode App 图标资源目录 |

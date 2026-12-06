@@ -96,7 +96,7 @@ Details:
 - Changing the interval restarts the timer through `updateInterval(_:)` when monitoring is active and unlocked.
 - “Refresh Now” calls `refresh()` directly, even while locked.
 - Locking pauses automatic refresh without clearing the current values.
-- Theme, language, and menu bar visibility are persisted in `UserDefaults`.
+- Theme, language, menu bar visibility, and the menu bar metric are persisted in `UserDefaults`.
 - The selected interval and lock state are not persisted across launches.
 - `MemoryViewModel` is marked `@MainActor`; memory collection runs on the main actor.
 - The top-process list is collected only while the Processes page is visible. `setProcessCollection(_:)` starts and stops a background task, and a generation counter discards stale results when the page is left or the grouping changes.
@@ -222,7 +222,7 @@ The window toolbar also contains:
 The app menu's **About SwiftFree** item opens a dedicated window containing:
 
 - the app icon
-- the app name and version (`1.0`)
+- the app name and version (`1.1`)
 - a one-sentence feature description
 - the GitHub link `https://github.com/whynbnb/SwiftFree`
 - the MIT open-source notice
@@ -277,8 +277,8 @@ The generated `Info.plist` contains:
 | `CFBundleIdentifier` | `me.whynbnb.SwiftFree` |
 | `CFBundleName` | `SwiftFree` |
 | `CFBundleDisplayName` | `SwiftFree` |
-| `CFBundleShortVersionString` | `1.0` |
-| `CFBundleVersion` | `1` |
+| `CFBundleShortVersionString` | `1.1` |
+| `CFBundleVersion` | `2` |
 | `LSMinimumSystemVersion` | `15.0` |
 | `NSPrincipalClass` | `NSApplication` |
 
@@ -305,11 +305,11 @@ The asset catalog and source image are tracked in git. There is no longer a root
 
 ## 10. Current limitations
 
-- No history, charts, or data export.
+- No history or charts.
 - No notifications.
-- Theme, language, and menu bar visibility persist; the interval and lock state reset on launch.
+- Theme, language, menu bar visibility, and the menu bar metric persist; the interval and lock state reset on launch.
 - Third-party menu bar managers can hide the status item until it is allowed in their settings.
-- No CSV/TSV export in the app.
+- Export covers the current JSON snapshot, a window screenshot, and a text summary; there is no CSV/TSV or time-series export.
 - The Processes page has persisted RSS and Precise switches plus a configurable row count; `--filter` and `--top all` remain CLI-only.
 - `MemoryInfo.collect()` calls `fatalError` if `host_statistics64` fails; there is no in-app recovery path.
 - The app has no tests, sandbox entitlements, signing, or notarization configuration.

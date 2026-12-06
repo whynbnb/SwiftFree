@@ -96,7 +96,7 @@ AppDelegate.applicationDidFinishLaunching
 - 修改间隔会通过 `updateInterval(_:)` 在监控运行且未锁定时重启 Timer。
 - “Refresh Now” 直接调用 `refresh()`，锁定状态下也可手动刷新。
 - 锁定会暂停自动刷新，但不清空当前数值。
-- 主题、语言、显示开关和菜单栏显示状态通过 `UserDefaults` 持久化。
+- 主题、语言、显示开关、菜单栏显示状态与菜单栏口径通过 `UserDefaults` 持久化。
 - 所选间隔与锁定状态不会跨启动保存。
 - `MemoryViewModel` 标记为 `@MainActor`，内存采集在主 actor 上执行。
 - 顶部进程列表只在“进程”页面可见时采集。`setProcessCollection(_:)` 负责启动/停止后台任务，并通过代数计数器丢弃离开页面或切换分组后返回的过期结果。
@@ -222,7 +222,7 @@ hardware  wired  compressed  active  inactive  spec  free  throt
 应用菜单中的 **About SwiftFree** 会打开独立窗口，包含：
 
 - App 图标
-- 应用名称与版本（`1.0`）
+- 应用名称与版本（`1.1`）
 - 一句话功能说明
 - GitHub 链接 `https://github.com/whynbnb/SwiftFree`
 - MIT 开源说明
@@ -277,8 +277,8 @@ hardware  wired  compressed  active  inactive  spec  free  throt
 | `CFBundleIdentifier` | `me.whynbnb.SwiftFree` |
 | `CFBundleName` | `SwiftFree` |
 | `CFBundleDisplayName` | `SwiftFree` |
-| `CFBundleShortVersionString` | `1.0` |
-| `CFBundleVersion` | `1` |
+| `CFBundleShortVersionString` | `1.1` |
+| `CFBundleVersion` | `2` |
 | `LSMinimumSystemVersion` | `15.0` |
 | `NSPrincipalClass` | `NSApplication` |
 
@@ -305,11 +305,11 @@ Xcode 通过 `ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon` 编译该资源目�
 
 ## 10. 当前限制
 
-- 没有历史记录、图表或数据导出。
+- 没有历史记录或图表。
 - 没有通知。
-- 主题、语言、显示开关和菜单栏显示状态会保存；刷新间隔和锁定状态在启动时重置。
+- 主题、语言、菜单栏显示状态与菜单栏口径会保存；刷新间隔和锁定状态在启动时重置。
 - 第三方菜单栏管理工具可能隐藏状态项，需要在对应工具中允许显示。
-- App 内没有 CSV/TSV 导出。
+- 导出覆盖当前 JSON 快照、窗口截图与文本摘要；没有 CSV/TSV 或时间序列导出。
 - “进程”页面提供可持久化的 RSS、精确开关与可调行数；`--filter` 与 `--top all` 仍仅在 CLI 中提供。
 - `MemoryInfo.collect()` 在 `host_statistics64` 失败时调用 `fatalError`，没有应用内恢复路径。
 - 没有测试、沙盒权限、签名或公证配置。

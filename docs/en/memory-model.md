@@ -179,7 +179,7 @@ SwiftFree reads two sysctls:
 | `kern.memorystatus_vm_pressure_level` | `1` normal, `2` warning, `4` critical. Drives the green / amber / red colour. |
 | `kern.memorystatus_level` | Kernel free-memory level, `0...100`. SwiftFree reports pressure as `100 - level`, the same value Activity Monitor plots. |
 
-The app shows the state as a badge and a `0–100%` bar whose fill uses the level colour. Ticks mark `50%` and `66%`, the typical warning and critical transitions. The menu bar icon and percentage use the same colour. The exact transition points depend on the macOS version, memory size, and compressor headroom; the colour always follows the kernel level, so treat the ticks as guides rather than guarantees.
+The app shows the state as a badge and a `0–100%` bar whose fill uses the level colour. Ticks mark `50%` and `66%`, the typical warning and critical transitions. When the menu bar is set to memory pressure, its icon and percentage use the same colour; in memory-usage mode they follow the usage thresholds instead. The exact transition points depend on the macOS version, memory size, and compressor headroom; the colour always follows the kernel level, so treat the ticks as guides rather than guarantees.
 
 Memory pressure is not:
 

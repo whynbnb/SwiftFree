@@ -280,7 +280,7 @@ xattr -dr com.apple.quarantine build/SwiftFree.app
 
 对外分发需要签名和公证。
 
-### App 没有图标
+### App 图标缺失
 
 从源图重新生成 Xcode 资源目录：
 
@@ -297,11 +297,11 @@ CSV schema 有意省略 `total` 和 `hardware`。请单独获取总内存，例�
 ## 10. 已知限制与待优化项
 
 - 没有自动化测试、CI、lint 或格式化配置。
-- App 没有历史数据、图表或导出。
+- App 没有历史数据或图表；导出只覆盖当前 JSON 快照、窗口截图与文本摘要。
 - 打包脚本没有代码签名或公证。
 - Shell 解析器依赖英文标签和 `bc`。
 - Xcode 工程设置由 `project.yml` 生成；修改 target 后需运行 `xcodegen generate`。
-- 没有版本管理或发布自动化。
+- 版本通过手动打 tag 管理，没有自动发布流水线。
 
 ## 11. 来源与许可证
 

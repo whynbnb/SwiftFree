@@ -16,13 +16,13 @@ macOS 内存使用查看工具，源自 [`x free`](https://github.com/x-cmd/x-cm
 
 - **Shell** — 单文件脚本，无需构建
 - **Swift CLI** — 原生 Mach API，适合脚本调用，支持进程排行与专家视图
-- **SwiftUI App** — 实时内存仪表盘，支持半透明侧边栏、菜单栏读数、进程排行与主题/语言设置
+- **SwiftUI App** — 实时仪表盘，包含内存压力、恒等关系高亮、vm_stat、进程排行、可切换口径的菜单栏读数、导出与登录时启动
 
 <p align="center">
   <a href="docs/images/app-overview-zh.png"><img src="docs/images/app-overview-zh.png" width="900" alt="SwiftFree 概览界面"></a>
 </p>
 
-Swift 目标需要 macOS 15+ 与 Swift 6+；Shell 脚本仅需标准 macOS 工具。
+Swift 目标需要 macOS 15+ 与 Swift 6+；Shell 脚本仅需标准 macOS 工具。在 macOS 26 及以上，界面会使用系统的液态玻璃外观。
 
 [English](README.md) · [完整文档](docs/zh/README.md)
 
@@ -50,7 +50,7 @@ open build/SwiftFree.app
 | [总览](docs/zh/overview.md) | 架构、目录结构、数据流 |
 | [内存模型](docs/zh/memory-model.md) | 数据来源、计算公式、指标含义 |
 | [CLI 参考](docs/zh/cli.md) | 参数、输出格式、CSV/TSV 字段 |
-| [SwiftUI 应用](docs/zh/app.md) | 界面结构、刷新机制、应用打包 |
+| [SwiftUI 应用](docs/zh/app.md) | 界面结构、菜单栏、设置、帮助、导出与 App 打包 |
 | [开发指南](docs/zh/development.md) | 构建、实现细节、限制与排错 |
 
 ## 鸣谢

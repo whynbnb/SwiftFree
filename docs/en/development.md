@@ -280,7 +280,7 @@ xattr -dr com.apple.quarantine build/SwiftFree.app
 
 For distribution, sign and notarize the app.
 
-### The app has no icon
+### The app icon is missing
 
 Regenerate the Xcode asset catalog from the source image:
 
@@ -297,11 +297,11 @@ The CSV schema intentionally omits `total` and `hardware`. Obtain total separate
 ## 10. Known limitations and polish backlog
 
 - No automated tests, CI, linting, or formatting configuration.
-- No historical data, charting, or export in the app.
+- No historical data or charting in the app; export is limited to the current JSON snapshot, a window screenshot, and a text summary.
 - No code signing or notarization in the bundle script.
 - Shell parser depends on English labels and `bc`.
 - Xcode project settings are generated from `project.yml`; regenerate with `xcodegen generate` after changing targets.
-- No versioning or release automation.
+- Versions are tagged manually; there is no automated release pipeline.
 
 ## 11. Origin and license
 

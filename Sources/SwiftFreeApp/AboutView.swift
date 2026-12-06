@@ -7,7 +7,7 @@ struct AboutView: View {
     private let repositoryURL = URL(string: "https://github.com/whynbnb/SwiftFree")!
 
     private var version: String {
-        Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "1.0"
+        Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "1.1"
     }
 
     private var appIcon: NSImage {

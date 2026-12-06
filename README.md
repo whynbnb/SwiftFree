@@ -16,13 +16,13 @@ A macOS memory usage viewer, extracted from [`x free`](https://github.com/x-cmd/
 
 - **Shell** — single-file script, no build step
 - **Swift CLI** — native Mach API, script-friendly, with top-process and expert views
-- **SwiftUI app** — live memory dashboard with a translucent sidebar, menu bar readout, top processes, and theme/language settings
+- **SwiftUI app** — live dashboard with memory pressure, identity highlighting, vm_stat, top processes, a usage/pressure menu bar readout, export, and login-item support
 
 <p align="center">
   <a href="docs/images/app-overview-en.png"><img src="docs/images/app-overview-en.png" width="900" alt="SwiftFree overview on macOS"></a>
 </p>
 
-Swift targets require macOS 15+ and Swift 6+. The shell script needs only standard macOS tools.
+Swift targets require macOS 15+ and Swift 6+. The shell script needs only standard macOS tools. On macOS 26 and later, the app uses the system's Liquid Glass appearance.
 
 [中文](README.cn.md) · [Full documentation](docs/en/README.md)
 
@@ -50,7 +50,7 @@ The root `Package.swift` builds the shared core, CLI, and app. Open `SwiftFree.x
 | [Overview](docs/en/overview.md) | Architecture, repository layout, data flow |
 | [Memory model](docs/en/memory-model.md) | Data sources, formulas, metric semantics |
 | [CLI reference](docs/en/cli.md) | Options, output formats, CSV/TSV schema |
-| [SwiftUI app](docs/en/app.md) | UI structure, refresh lifecycle, app bundle |
+| [SwiftUI app](docs/en/app.md) | UI structure, menu bar, settings, Help, export, and app bundle |
 | [Development](docs/en/development.md) | Build, internals, limitations, troubleshooting |
 
 ## Acknowledgements
