@@ -149,7 +149,7 @@ swift scripts/generate-icon.swift
 
 | 文件 | 职责 |
 |---|---|
-| `Sources/SwiftFreeCore/MemoryInfo.swift` | 调用 `host_statistics64` 和 `sysctlbyname`，暴露共享派生指标 |
+| `Sources/SwiftFreeCore/MemoryInfo.swift` | 调用 `host_statistics64` 和 `sysctlbyname`（含内存压力 sysctl），暴露共享派生指标 |
 | `Sources/SwiftFreeCore/ProcessUsage.swift` | 采集 `ps` 行、调用 `proc_pid_rusage`、分组并排序进程 |
 | `Sources/SwiftFreeCli/main.swift` | 解析参数、执行循环、分发给 Formatter |
 | `Sources/SwiftFreeCli/Formatter.swift` | 渲染 Table、CSV、TSV |
@@ -173,6 +173,7 @@ swift scripts/generate-icon.swift
 - `SwiftFreeApp` 是 `Sources/SwiftFreeApp/SwiftFreeApp.swift` 中的 `@main` 入口。
 - `AppDelegate` 持有唯一的 `MemoryViewModel` 和 `StatusBarController`。
 - App 启动时由 AppDelegate 开始监控，视图不再控制 Timer 生命周期。
+- `MemoryInfo.pressureLevel` 来自 `kern.memorystatus_vm_pressure_level`（`1`/`2`/`4`）；`pressurePercent` 为 `100 - kern.memorystatus_level`。概览同时展示两者，`MemoryPressure+App.swift` 集中定义颜色与本地化等级名称。
 - `MemoryViewModel` 标记为 `@MainActor`，发布 `info`、`interval`、`isLocked`、`lastUpdated`，以及进程快照 `processes`、`processGroup`、`processUseRSS`、`processPrecise`、`processLimit`、`processesUpdated`、`isCollectingProcesses`。
 - `startMonitoring()` 立即刷新并创建一个重复 `Timer`。
 - `setLocked(_:)` 暂停或重启 Timer；锁定期间 `refresh()` 仍可手动刷新。
@@ -182,7 +183,7 @@ swift scripts/generate-icon.swift
 - `updateProcessUseRSS(_:)` 在 `phys_footprint` 与 RSS 之间切换并重新采集；页面打开时从 `settings.processUseRSS` 读取上次选择。
 - `updateProcessPrecise(_:)` 切换 footprint 去重并重新采集；页面打开时从 `settings.processPrecise` 读取上次选择。定时刷新在已有进程采集进行中时会跳过新任务。
 - `updateProcessLimit(_:)` 将行数限制在 `1...200` 并重新采集；数值来自 `settings.processTopCount`。
-- `StatusBarController` 创建 `NSStatusItem`，标题显示使用率，`NSMenu` 中折叠间隔子菜单、锁定、刷新、设置、关于、重启和退出操作。
+- `StatusBarController` 创建 `NSStatusItem`，把图标与百分比绘制为一张非模板图片并按内核内存压力等级着色（绿/橙/红）；`NSMenu` 中折叠间隔子菜单、锁定、刷新、设置、关于、重启和退出操作。
 - 重启使用 `NSWorkspace.OpenConfiguration.createsNewApplicationInstance`，新实例启动后退出当前进程。
 - 设置项的 selector 使用 `showPreferences`；macOS 26 会为名为 `openSettings` 的 selector 自动添加齿轮图标，因此改名后菜单不再显示齿轮。
 - 窗口标题栏也提供紧凑的间隔计时器菜单，状态项被隐藏时仍可切换。

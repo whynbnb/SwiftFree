@@ -1,6 +1,30 @@
 import Foundation
 import Darwin
 
+/// The kernel's memory-pressure state.
+///
+/// `kern.memorystatus_vm_pressure_level` reports `1` (normal), `2` (warning),
+/// or `4` (critical). The values are a state, not a percentage: the companion
+/// `kern.memorystatus_level` sysctl supplies the free-memory percentage that
+/// Activity Monitor plots.
+public enum MemoryPressureLevel: Int, Sendable {
+    case normal = 1
+    case warning = 2
+    case critical = 4
+
+    /// Maps the raw sysctl value, tolerating intermediate/unknown values.
+    public init(kernelValue: Int) {
+        switch kernelValue {
+        case 2, 3:
+            self = .warning
+        case 4...:
+            self = .critical
+        default:
+            self = .normal
+        }
+    }
+}
+
 /// Raw and derived macOS memory statistics.
 ///
 /// All derived values are expressed in kilobytes (KB). The model is shared by
@@ -64,6 +88,14 @@ public struct MemoryInfo {
     public let swapTotalKB: UInt64
     public let swapUsedKB: UInt64
     public let swapFreeKB: UInt64
+
+    /// Kernel memory-pressure state.
+    public let pressureLevel: MemoryPressureLevel
+
+    /// Free-memory level from `kern.memorystatus_level` (`0...100`), if
+    /// available. This is the same value reported by `memory_pressure` as
+    /// "System-wide memory free percentage".
+    public let pressureFreePercent: Int?
 
     // MARK: - Derived values
 
@@ -139,6 +171,14 @@ public struct MemoryInfo {
         swapTotalKB > 0 ? Double(swapUsedKB) / Double(swapTotalKB) * 100 : 0
     }
 
+    /// Memory pressure as a percentage (`100 - free level`), matching the
+    /// value Activity Monitor's Memory Pressure graph plots. `nil` when the
+    /// kernel does not expose `kern.memorystatus_level`.
+    public var pressurePercent: Double? {
+        guard let free = pressureFreePercent else { return nil }
+        return Double(min(max(100 - free, 0), 100))
+    }
+
     // MARK: - Collection
 
     /// Collects a point-in-time snapshot from Mach and sysctl.
@@ -169,6 +209,9 @@ public struct MemoryInfo {
         var xsu = xsw_usage()
         var xsuSize = MemoryLayout<xsw_usage>.size
         sysctlbyname("vm.swapusage", &xsu, &xsuSize, nil, 0)
+
+        let rawPressure = Int(sysctlInt32("kern.memorystatus_vm_pressure_level") ?? 1)
+        let freePercent = sysctlInt32("kern.memorystatus_level").map { Int($0) }
 
         return MemoryInfo(
             pageSize: pageSize,
@@ -211,8 +254,18 @@ public struct MemoryInfo {
             fileCacheMinPages: sysctlUInt64("vm.vm_page_filecache_min"),
             swapTotalKB: UInt64(xsu.xsu_total) / 1024,
             swapUsedKB: UInt64(xsu.xsu_used) / 1024,
-            swapFreeKB: UInt64(xsu.xsu_avail) / 1024
+            swapFreeKB: UInt64(xsu.xsu_avail) / 1024,
+            pressureLevel: MemoryPressureLevel(kernelValue: rawPressure),
+            pressureFreePercent: freePercent.flatMap { (0...100).contains($0) ? $0 : nil }
         )
+    }
+
+    private static func sysctlInt32(_ name: String) -> Int32? {
+        var value: Int32 = 0
+        var size = MemoryLayout<Int32>.size
+        let result = sysctlbyname(name, &value, &size, nil, 0)
+        guard result == 0, size == MemoryLayout<Int32>.size else { return nil }
+        return value
     }
 
     private static func sysctlUInt64(_ name: String) -> UInt64 {

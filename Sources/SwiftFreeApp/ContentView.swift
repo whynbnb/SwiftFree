@@ -171,10 +171,91 @@ struct ContentView: View {
                     )
                     memCard(settings.text("Swap Free", zh: "Swap 可用"), m.swapFreeKB, color: .green)
                 }
+
+                memoryPressureView(m)
             }
         } else {
             ProgressView(settings.text("Collecting...", zh: "正在采集…"))
         }
+    }
+
+    // MARK: - Memory pressure
+
+    @ViewBuilder
+    private func memoryPressureView(_ m: MemoryInfo) -> some View {
+        let color = m.pressureLevel.color
+        let percent = m.pressurePercent.map { min(max($0, 0), 100) }
+
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(alignment: .firstTextBaseline) {
+                Text(settings.text("Memory Pressure", zh: "内存压力"))
+                    .font(.headline)
+                Image(systemName: "info.circle")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .help(
+                        settings.text(
+                            "Memory pressure reflects whether macOS can satisfy new memory requests, not how much RAM is in use. Green (normal) means healthy; orange (warning) means macOS is compressing and reclaiming; red (critical) means it is swapping heavily. The level comes from `kern.memorystatus_vm_pressure_level` (1/2/4); the percentage is 100 − `kern.memorystatus_level`, the value Activity Monitor plots.",
+                            zh: "内存压力反映 macOS 能否及时满足新的内存请求，而不是已用内存的比例。绿色（正常）表示健康；橙色（警告）表示系统正在压缩和回收内存；红色（严重）表示已在大幅使用 Swap。等级来自 `kern.memorystatus_vm_pressure_level`（1/2/4）；百分比为 100 − `kern.memorystatus_level`，与活动监视器绘制的数值一致。"
+                        )
+                    )
+                Spacer()
+                HStack(spacing: 6) {
+                    Circle()
+                        .fill(color)
+                        .frame(width: 8, height: 8)
+                    Text(m.pressureLevel.title(settings))
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(color)
+                    if let percent {
+                        Text("\(Int(percent.rounded()))%")
+                            .font(.system(.subheadline, design: .monospaced))
+                            .foregroundStyle(.secondary)
+                    }
+                }
+            }
+
+            GeometryReader { geo in
+                ZStack(alignment: .leading) {
+                    RoundedRectangle(cornerRadius: 5)
+                        .fill(Color.primary.opacity(0.1))
+                    if let percent {
+                        RoundedRectangle(cornerRadius: 5)
+                            .fill(color)
+                            .frame(width: geo.size.width * percent / 100)
+                    }
+                    ForEach([0.5, 0.66], id: \.self) { fraction in
+                        Rectangle()
+                            .fill(Color.primary.opacity(0.35))
+                            .frame(width: 1)
+                            .offset(x: geo.size.width * fraction)
+                    }
+                }
+            }
+            .frame(height: 10)
+
+            HStack(spacing: 16) {
+                pressureLegend(.normal, range: "0–50%")
+                pressureLegend(.warning, range: "50–66%")
+                pressureLegend(.critical, range: "66–100%")
+            }
+        }
+        .padding(12)
+        .background(Color.primary.opacity(0.04), in: RoundedRectangle(cornerRadius: 10))
+    }
+
+    private func pressureLegend(_ level: MemoryPressureLevel, range: String) -> some View {
+        HStack(spacing: 4) {
+            Circle()
+                .fill(level.color)
+                .frame(width: 6, height: 6)
+            Text(level.title(settings))
+                .foregroundStyle(.secondary)
+            Text(range)
+                .font(.system(.caption, design: .monospaced))
+                .foregroundStyle(.tertiary)
+        }
+        .font(.caption)
     }
 
     // MARK: - Detail

@@ -181,7 +181,7 @@ final class StatusBarController: NSObject {
 
     private func updateContent() {
         guard let info = monitor.info else {
-            statusItem.button?.title = " —"
+            setStatusTitle("—", color: .secondaryLabelColor)
             summaryItem.title = settings.text("Collecting…", zh: "正在采集…")
             updateMenuState()
             return
@@ -190,13 +190,78 @@ final class StatusBarController: NSObject {
         let percent = Int(info.usedPercent.rounded())
         let used = MemoryInfo.humanReadable(info.usedKB)
         let total = MemoryInfo.humanReadable(info.totalKB)
+        let pressure = info.pressureLevel
 
-        statusItem.button?.title = " \(percent)%"
+        setStatusTitle("\(percent)%", color: pressure.menuBarColor)
+        statusItem.button?.toolTip = settings.text(
+            "SwiftFree · Memory pressure: \(pressure.title(settings))",
+            zh: "SwiftFree · 内存压力：\(pressure.title(settings))"
+        )
         summaryItem.title = settings.text(
             "Used \(percent)% · \(used) of \(total)",
             zh: "已用 \(percent)% · \(used) / \(total)"
         )
         updateMenuState()
+    }
+
+    private func setStatusTitle(_ title: String, color: NSColor) {
+        guard let button = statusItem.button else { return }
+        button.image = makeStatusImage(title: title, color: color)
+        button.imagePosition = .imageOnly
+        button.title = ""
+
+        let pressureTitle = monitor.info?.pressureLevel.title(settings)
+        let label: String
+        if let pressureTitle {
+            label = settings.text(
+                "SwiftFree memory \(title), pressure \(pressureTitle)",
+                zh: "SwiftFree 内存 \(title)，压力 \(pressureTitle)"
+            )
+        } else {
+            label = settings.text("SwiftFree memory \(title)", zh: "SwiftFree 内存 \(title)")
+        }
+        button.setAccessibilityLabel(label)
+    }
+
+    /// Draws the icon and percentage into one non-template image so the
+    /// pressure colour survives the menu bar's vibrant/template rendering.
+    private func makeStatusImage(title: String, color: NSColor) -> NSImage {
+        let font = NSFont.monospacedDigitSystemFont(ofSize: NSFont.systemFontSize, weight: .regular)
+        let attributes: [NSAttributedString.Key: Any] = [
+            .font: font,
+            .foregroundColor: color,
+        ]
+        let textSize = (title as NSString).size(withAttributes: attributes)
+
+        let symbolConfiguration = NSImage.SymbolConfiguration(
+            pointSize: NSFont.systemFontSize,
+            weight: .regular
+        )
+        .applying(NSImage.SymbolConfiguration(paletteColors: [color]))
+        let icon = NSImage(systemSymbolName: "memorychip", accessibilityDescription: nil)?
+            .withSymbolConfiguration(symbolConfiguration) ?? NSImage(size: .zero)
+        let iconSize = icon.size
+        let gap: CGFloat = 4
+        let height = max(NSStatusBar.system.thickness, iconSize.height, textSize.height)
+        let width = ceil(iconSize.width + gap + textSize.width)
+
+        let image = NSImage(size: NSSize(width: width, height: height), flipped: false) { _ in
+            icon.draw(
+                in: NSRect(
+                    x: 0,
+                    y: (height - iconSize.height) / 2,
+                    width: iconSize.width,
+                    height: iconSize.height
+                )
+            )
+            (title as NSString).draw(
+                at: NSPoint(x: iconSize.width + gap, y: (height - textSize.height) / 2),
+                withAttributes: attributes
+            )
+            return true
+        }
+        image.isTemplate = false
+        return image
     }
 
     private func updateMenuState() {

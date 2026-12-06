@@ -168,7 +168,26 @@ total    = used + reusable
 
 This is why `used` and `reusable` are not simply `total - free`: they reclassify cache and purgeable memory as reusable, while keeping hardware, wired, compressor, and anonymous application memory as used.
 
-## 5. How to read the layers
+## 5. Memory pressure
+
+Memory pressure answers a different question from `used / total`: **can macOS satisfy new memory requests right now?** macOS deliberately fills idle RAM with file cache, so a high used percentage with normal pressure is healthy.
+
+SwiftFree reads two sysctls:
+
+| sysctl | Meaning |
+|---|---|
+| `kern.memorystatus_vm_pressure_level` | `1` normal, `2` warning, `4` critical. Drives the green / amber / red colour. |
+| `kern.memorystatus_level` | Kernel free-memory level, `0...100`. SwiftFree reports pressure as `100 - level`, the same value Activity Monitor plots. |
+
+The app shows the state as a badge and a `0–100%` bar whose fill uses the level colour. Ticks mark `50%` and `66%`, the typical warning and critical transitions. The menu bar icon and percentage use the same colour. The exact transition points depend on the macOS version, memory size, and compressor headroom; the colour always follows the kernel level, so treat the ticks as guides rather than guarantees.
+
+Memory pressure is not:
+
+- the same as the `used` percentage — file cache inflates `used`;
+- swap usage — swap can be allocated without active thrashing;
+- the amount of memory apps have requested.
+
+## 6. How to read the layers
 
 The table deliberately shows two perspectives:
 
@@ -213,7 +232,7 @@ The process view is intentionally separate from the system-wide memory model:
 
 The app exposes persisted **phys_footprint / RSS** and **Precise** switches. Precise calls `footprint` for multi-process groups and is disabled in RSS mode. The CLI also exposes `--rss` and `--precise` for the same modes.
 
-## 6. Caveats and edge cases
+## 7. Caveats and edge cases
 
 - **Page size varies.** Apple Silicon typically uses 16 KiB pages; Intel Macs may use 4 KiB. SwiftFree always uses the kernel-reported page size instead of assuming 4 KiB.
 - **`hw.memsize_usable` may be absent.** On systems without it, `hardware` becomes `0`. The logic layer then cannot account for reserved memory, so the identity above may not balance exactly.
@@ -226,7 +245,7 @@ The app exposes persisted **phys_footprint / RSS** and **Precise** switches. Pre
 - **Compressor and I/O accumulators are since boot.** `acc-in`, `acc-out`, `decompressed`, `page-in`, and similar expert values are cumulative totals, not current usage.
 - **CSV/TSV omit `total` and `hardware`.** Consumers that need percentages must obtain the total separately or derive it from the machine.
 
-## 7. Units
+## 8. Units
 
 - Internal model: **KB** using binary units (`1 KB = 1024 bytes`).
 - Human output: `Ki`, `Mi`, `Gi`, `Ti` with one decimal place except `Ki`.

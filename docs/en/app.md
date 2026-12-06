@@ -56,6 +56,7 @@ The bundle is not code-signed or notarized. It is intended for local use; distri
 | `Sources/SwiftFreeApp/SwiftFreeApp.swift` | `@main` entry point, shared monitor/settings, window scenes, app menu commands |
 | `Sources/SwiftFreeApp/AppSettings.swift` | Persisted theme, language, and menu bar preferences; UI strings |
 | `Sources/SwiftFreeApp/StatusBarController.swift` | Menu bar status item, interval submenu, lock and refresh actions, Activity Monitor shortcut |
+| `Sources/SwiftFreeApp/MemoryPressure+App.swift` | Memory-pressure colours, menu bar tint, and localized level titles |
 | `Sources/SwiftFreeApp/ContentView.swift` | Sidebar/detail split view and dashboard sections |
 | `Sources/SwiftFreeApp/MemoryViewModel.swift` | Timer-driven refresh, lock state, process-list collection, and published snapshot |
 | `Sources/SwiftFreeApp/SettingsView.swift` | Settings window: appearance, language, process count, menu bar |
@@ -110,6 +111,7 @@ The window uses the standard macOS split-view look: the sidebar has a native tra
 - Three summary cards: `Total`, `Used`, `Reusable`.
 - A usage bar based on `usedPercent`.
 - Three swap cards: `Swap Total`, `Swap Used`, `Swap Free`.
+- A **Memory Pressure** card: the kernel level badge (`Normal` / `Warning` / `Critical`), the pressure percentage (`100 - kern.memorystatus_level`), and a coloured bar with ticks at `50%` and `66%`. The info button explains the concept and the two sysctls; the bar fill and badge follow the kernel level (green / amber / red).
 
 ### Detail (Logic Layer)
 
@@ -166,7 +168,7 @@ The refresh interval is available in two places:
 
 **Menu bar status item**
 
-- Shows the memory-chip icon and the current used percentage, for example `84%`.
+- Shows the memory-chip icon and the current used percentage, for example `84%`. The icon and percentage are tinted **green** (normal), **amber** (warning), or **red** (critical) from the kernel memory-pressure level, and the tooltip names the current level.
 - Clicking it opens a menu with a live usage summary.
 - **Refresh Interval** is a submenu with `1 second`, `2 seconds`, `5 seconds`, and `10 seconds`; the active value has a checkmark.
 - The same menu provides **Refresh Now**, **Lock Updates**, **Open Main Window**, **Activity Monitor**, **Settings…**, **About**, **Restart**, and **Quit**. **Activity Monitor** opens the system's `/System/Applications/Utilities/Activity Monitor.app` for comparison with SwiftFree's readings.
@@ -214,6 +216,7 @@ Theme, language, and menu bar visibility persist across launches. The Processes 
 | Non-reclaimable values | Red or dim red |
 | Physical-layer values | Secondary, except free/throttled in green |
 | Process memory | Green < 100 MiB, orange 100–500 MiB, purple 500 MiB–1 GiB, red ≥ 1 GiB |
+| Memory pressure badge, bar, and menu bar item | Green (normal), amber (warning), red (critical), following `kern.memorystatus_vm_pressure_level` |
 
 These thresholds are presentation-only; they do not change the underlying metrics.
 

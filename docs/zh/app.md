@@ -56,6 +56,7 @@ open build/SwiftFree.app
 | `Sources/SwiftFreeApp/SwiftFreeApp.swift` | `@main` 入口、共享监视器/设置、窗口场景、应用菜单命令 |
 | `Sources/SwiftFreeApp/AppSettings.swift` | 持久化主题、语言、菜单栏设置与界面文案 |
 | `Sources/SwiftFreeApp/StatusBarController.swift` | 菜单栏状态项、间隔子菜单、锁定与刷新操作、活动监视器快捷入口 |
+| `Sources/SwiftFreeApp/MemoryPressure+App.swift` | 内存压力配色、菜单栏着色与本地化等级名称 |
 | `Sources/SwiftFreeApp/ContentView.swift` | 左右分栏与仪表盘分区 |
 | `Sources/SwiftFreeApp/MemoryViewModel.swift` | 定时刷新、锁定状态、进程列表采集与发布快照 |
 | `Sources/SwiftFreeApp/SettingsView.swift` | 设置窗口：外观、语言、进程数量、菜单栏 |
@@ -110,6 +111,7 @@ AppDelegate.applicationDidFinishLaunching
 - 三张概览卡片：`Total`、`Used`、`Reusable`。
 - 基于 `usedPercent` 的使用率进度条。
 - 三张 Swap 卡片：`Swap Total`、`Swap Used`、`Swap Free`。
+- **内存压力** 卡片：内核等级徽标（`正常` / `警告` / `严重`）、压力百分比（`100 - kern.memorystatus_level`），以及带 `50%`、`66%` 刻度的彩色压力条。信息按钮解释概念与两个 sysctl；压力条填充和徽标颜色跟随内核等级（绿 / 橙 / 红）。
 
 ### Detail（逻辑层）
 
@@ -166,7 +168,7 @@ hardware  wired  compressed  active  inactive  spec  free  throt
 
 **菜单栏状态项**
 
-- 显示内存芯片图标和当前已用百分比，例如 `84%`。
+- 显示内存芯片图标和当前已用百分比，例如 `84%`。图标与百分比会根据内核内存压力等级显示为 **绿色**（正常）、**橙色**（警告）或 **红色**（严重），悬停提示会给出当前等级。
 - 点击后显示菜单和使用情况摘要。
 - **刷新间隔** 子菜单提供 `1 秒`、`2 秒`、`5 秒`、`10 秒`，当前值带勾选。
 - 同一个菜单还提供 **立即刷新**、**锁定刷新**、**打开主界面**、**活动监视器**、**设置…**、**关于**、**重启** 和 **退出**。**活动监视器** 会打开系统的 `/System/Applications/Utilities/Activity Monitor.app`，方便与 SwiftFree 的读数对照。
@@ -214,6 +216,7 @@ hardware  wired  compressed  active  inactive  spec  free  throt
 | 不可回收项 | 红色或暗红色 |
 | 物理层数值 | 次要色，free/throttled 为绿色 |
 | 进程内存 | 绿色 < 100 MiB，橙色 100–500 MiB，紫色 500 MiB–1 GiB，红色 ≥ 1 GiB |
+| 内存压力徽标、压力条与菜单栏 | 绿色（正常）、橙色（警告）、红色（严重），跟随 `kern.memorystatus_vm_pressure_level` |
 
 这些阈值只影响展示，不改变底层指标。
 

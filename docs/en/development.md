@@ -149,7 +149,7 @@ Implementation notes:
 
 | File | Responsibility |
 |---|---|
-| `Sources/SwiftFreeCore/MemoryInfo.swift` | Call `host_statistics64` and `sysctlbyname`, expose shared derived metrics |
+| `Sources/SwiftFreeCore/MemoryInfo.swift` | Call `host_statistics64` and `sysctlbyname` (including the memory-pressure sysctls), expose shared derived metrics |
 | `Sources/SwiftFreeCore/ProcessUsage.swift` | Collect `ps` rows, call `proc_pid_rusage`, group and rank processes |
 | `Sources/SwiftFreeCli/main.swift` | Parse arguments, run the repeat loop, dispatch to formatter |
 | `Sources/SwiftFreeCli/Formatter.swift` | Render table, CSV, and TSV |
@@ -173,6 +173,7 @@ Implementation notes:
 - `SwiftFreeApp` is the `@main` entry point in `Sources/SwiftFreeApp/SwiftFreeApp.swift`.
 - `AppDelegate` owns the single `MemoryViewModel` and the `StatusBarController`.
 - The app delegate starts monitoring at launch; no view controls the timer lifecycle.
+- `MemoryInfo.pressureLevel` comes from `kern.memorystatus_vm_pressure_level` (`1`/`2`/`4`); `pressurePercent` is `100 - kern.memorystatus_level`. The Overview renders both, and `MemoryPressure+App.swift` centralizes the colours and localized level names.
 - `MemoryViewModel` is `@MainActor` and publishes `info`, `interval`, `isLocked`, `lastUpdated`, plus the process snapshot (`processes`, `processGroup`, `processUseRSS`, `processPrecise`, `processLimit`, `processesUpdated`, `isCollectingProcesses`).
 - `startMonitoring()` refreshes immediately and schedules a repeating `Timer`.
 - `setLocked(_:)` invalidates or restarts the timer; `refresh()` still works while locked.
@@ -182,7 +183,7 @@ Implementation notes:
 - `updateProcessUseRSS(_:)` switches between `phys_footprint` and RSS and triggers a fresh collection; the choice is read from `settings.processUseRSS` when the page opens.
 - `updateProcessPrecise(_:)` switches footprint deduplication and triggers a fresh collection; the choice is read from `settings.processPrecise`. Timer refreshes skip a new process collection while one is already running.
 - `updateProcessLimit(_:)` clamps the requested row count to `1...200` and triggers a fresh collection; the value is read from `settings.processTopCount`.
-- `StatusBarController` builds an `NSStatusItem` with a usage title and an `NSMenu` containing the folded interval submenu, lock, refresh, Settings, About, Restart, and Quit actions.
+- `StatusBarController` builds an `NSStatusItem` whose icon and percentage are drawn into one non-template image tinted by the kernel memory-pressure level (green/amber/red), plus an `NSMenu` containing the folded interval submenu, lock, refresh, Settings, About, Restart, and Quit actions.
 - Restart uses `NSWorkspace.OpenConfiguration.createsNewApplicationInstance` and terminates the current process after the new instance launches.
 - The Settings action selector is named `showPreferences`; macOS 26 otherwise attaches a gear image to a selector named `openSettings`.
 - The window toolbar also exposes the interval as a compact timer menu, so it remains reachable when the status item is hidden.

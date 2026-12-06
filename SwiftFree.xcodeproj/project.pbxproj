@@ -10,6 +10,7 @@
 		4285C9B1DB6EFDD265946794 /* Formatter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1F1F0761EFA7A38A9866A100 /* Formatter.swift */; };
 		5BF62EF36F29FCF9C7FD2D54 /* SwiftFreeCore in Frameworks */ = {isa = PBXBuildFile; productRef = F19A802765E9DDAB8FA1ADAA /* SwiftFreeCore */; };
 		9036C043CB7B830FFE521CAC /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 950F1079D7A2B4FDB991E535 /* Assets.xcassets */; };
+		92B1A27B886DABCC2B7919F5 /* MemoryPressure+App.swift in Sources */ = {isa = PBXBuildFile; fileRef = F74C76B121C9FD571695BD0E /* MemoryPressure+App.swift */; };
 		A740867627FA8908DAE8DCFF /* AboutView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 00439551EE7DD64F5D7679D3 /* AboutView.swift */; };
 		B2A07BD506F69CDED2A11819 /* main.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2A2185B76ECE51B36E317000 /* main.swift */; };
 		B801C361E2B0128954E61F32 /* MemoryViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2F292544CD22E2A170D82F0C /* MemoryViewModel.swift */; };
@@ -42,6 +43,7 @@
 		D976A24BAD49A202B4909153 /* SwiftFreeCLI */ = {isa = PBXFileReference; includeInIndex = 0; path = SwiftFreeCLI; sourceTree = BUILT_PRODUCTS_DIR; };
 		DA73F5C4FD303B925D4BB437 /* SwiftFree.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = SwiftFree.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		E492F902BA0D37862B04080E /* AppIconSource.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = AppIconSource.png; sourceTree = "<group>"; };
+		F74C76B121C9FD571695BD0E /* MemoryPressure+App.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "MemoryPressure+App.swift"; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -144,6 +146,7 @@
 				00439551EE7DD64F5D7679D3 /* AboutView.swift */,
 				0309D4DD072099C447F341EB /* AppSettings.swift */,
 				BEA91699B7209BD06FD8A017 /* ContentView.swift */,
+				F74C76B121C9FD571695BD0E /* MemoryPressure+App.swift */,
 				2F292544CD22E2A170D82F0C /* MemoryViewModel.swift */,
 				81056163D7F1D900103EAE09 /* SettingsView.swift */,
 				8BCC128BC17A51D44DEBF692 /* StatusBarController.swift */,
@@ -271,6 +274,7 @@
 				A740867627FA8908DAE8DCFF /* AboutView.swift in Sources */,
 				FD492B3C6F69DAE0A50144DE /* AppSettings.swift in Sources */,
 				D6326DD5F08F3643AC2B9251 /* ContentView.swift in Sources */,
+				92B1A27B886DABCC2B7919F5 /* MemoryPressure+App.swift in Sources */,
 				B801C361E2B0128954E61F32 /* MemoryViewModel.swift in Sources */,
 				B8D5CE036FDDBC952100F604 /* SettingsView.swift in Sources */,
 				D0616E161E369DF5D6C4008C /* StatusBarController.swift in Sources */,
