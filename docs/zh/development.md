@@ -187,13 +187,13 @@ swift scripts/generate-icon.swift
 - 重启使用 `NSWorkspace.OpenConfiguration.createsNewApplicationInstance`，新实例启动后退出当前进程。
 - 设置项的 selector 使用 `showPreferences`；macOS 26 会为名为 `openSettings` 的 selector 自动添加齿轮图标，因此改名后菜单不再显示齿轮。
 - 窗口标题栏也提供紧凑的间隔计时器菜单，状态项被隐藏时仍可切换。
-- `AppSettings` 将 `theme`、`language`、`menuBarEnabled`、`processUseRSS`、`processPrecise`、`processTopCount` 持久化到 `UserDefaults` 的 `settings.*` 键。
+- `AppSettings` 将 `theme`、`language`、`menuBarEnabled`、`processUseRSS`、`processPrecise`、`processTopCount`、`showUsageBars`、`showMemoryPressure`、`showVMStat` 持久化到 `UserDefaults` 的 `settings.*` 键。
 - `AppDelegate` 通过 `NSApp.appearance` 应用主题，根据 `menuBarEnabled` 创建或移除状态项，并在关闭最后一个窗口时返回 `!menuBarEnabled`。
 - 本地化是轻量运行时方案：`AppSettings.text(_:zh:)` 和 `intervalTitle(_:)` 直接选择中英文，不依赖 `.strings` 资源。
-- `SettingsView` 使用分组 `Form`，包含外观、界面、进程（行数 Stepper）与菜单栏分区；`AppCommands` 替换系统关于/设置/退出菜单项并打开对应 `Window` 场景。
+- `SettingsView` 使用分组 `Form`，包含外观、界面、显示开关、进程（行数 Stepper）与菜单栏分区；`AppCommands` 替换系统关于/设置/退出菜单项并打开对应 `Window` 场景。
 - `AppCommands` 不会响应设置变化，因此 `AppDelegate.updateAppMenuTitles()` 在语言切换时直接改写关于/设置/退出标题。
 - App 通过 `import SwiftFreeCore` 使用与 CLI 相同的公式。
-- 界面是 `NavigationSplitView`，左侧为侧边栏，右侧 `ScrollView` 包含概览、进程、物理层、压缩分区。
+- 界面是 `NavigationSplitView`，左侧为侧边栏，右侧 `ScrollView` 包含概览、进程、物理层、压缩分区。关闭 `settings.showVMStat` 时侧边栏会过滤 `vm_stat`，概览中的进度条、压力卡片和 vm_stat 摘要也各自独立隐藏。
 - “进程”页面用分段控件切换应用/命令/进程分组，渲染可配置的前 N 行；`vm_stat` 页面增加压缩器、回收管线、累计 I/O、事件与对象缓存表格。
 - 左侧栏保留系统原生半透明材质；右侧详情使用不透明的 `controlBackgroundColor` 背景。
 

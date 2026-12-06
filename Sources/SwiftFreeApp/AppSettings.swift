@@ -51,6 +51,21 @@ final class AppSettings: ObservableObject {
         didSet { defaults.set(processTopCount, forKey: Keys.processTopCount) }
     }
 
+    /// Whether the Overview shows the memory and swap usage bars.
+    @Published var showUsageBars: Bool {
+        didSet { defaults.set(showUsageBars, forKey: Keys.showUsageBars) }
+    }
+
+    /// Whether the Overview shows the memory pressure card.
+    @Published var showMemoryPressure: Bool {
+        didSet { defaults.set(showMemoryPressure, forKey: Keys.showMemoryPressure) }
+    }
+
+    /// Whether the vm_stat sidebar page and Overview summary are visible.
+    @Published var showVMStat: Bool {
+        didSet { defaults.set(showVMStat, forKey: Keys.showVMStat) }
+    }
+
     private let defaults: UserDefaults
 
     private enum Keys {
@@ -60,6 +75,9 @@ final class AppSettings: ObservableObject {
         static let processUseRSS = "settings.processUseRSS"
         static let processPrecise = "settings.processPrecise"
         static let processTopCount = "settings.processTopCount"
+        static let showUsageBars = "settings.showUsageBars"
+        static let showMemoryPressure = "settings.showMemoryPressure"
+        static let showVMStat = "settings.showVMStat"
     }
 
     init(defaults: UserDefaults = .standard) {
@@ -70,6 +88,9 @@ final class AppSettings: ObservableObject {
         processUseRSS = defaults.object(forKey: Keys.processUseRSS) as? Bool ?? false
         processPrecise = defaults.object(forKey: Keys.processPrecise) as? Bool ?? false
         processTopCount = min(max(defaults.object(forKey: Keys.processTopCount) as? Int ?? 15, 1), 200)
+        showUsageBars = defaults.object(forKey: Keys.showUsageBars) as? Bool ?? true
+        showMemoryPressure = defaults.object(forKey: Keys.showMemoryPressure) as? Bool ?? true
+        showVMStat = defaults.object(forKey: Keys.showVMStat) as? Bool ?? true
     }
 
     /// The language used for in-app text, with `system` resolved from the

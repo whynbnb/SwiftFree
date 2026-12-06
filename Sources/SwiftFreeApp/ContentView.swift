@@ -36,7 +36,7 @@ struct ContentView: View {
 
     var body: some View {
         NavigationSplitView {
-            List(AppSection.allCases, selection: $selection) { section in
+            List(sidebarSections, selection: $selection) { section in
                 Label(sectionTitle(section), systemImage: section.systemImage)
                     .tag(section)
             }
@@ -47,6 +47,11 @@ struct ContentView: View {
                 .background(Color(nsColor: .controlBackgroundColor))
         }
         .frame(minWidth: 720, minHeight: 520)
+        .onChange(of: settings.showVMStat) { _, visible in
+            if !visible, selection == .vmStat {
+                selection = .overview
+            }
+        }
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
                 Menu {
@@ -109,6 +114,10 @@ struct ContentView: View {
         }
     }
 
+    private var sidebarSections: [AppSection] {
+        AppSection.allCases.filter { $0 != .vmStat || settings.showVMStat }
+    }
+
     // MARK: - Dashboard
 
     private var dashboard: some View {
@@ -119,9 +128,11 @@ struct ContentView: View {
                 Divider()
                 // ─── Detail Layer ─────────────────────────────
                 detailSection
-                Divider()
-                // ─── vm_stat + Compression ────────────────────
-                vmstatAndCompressionSection
+                if settings.showVMStat {
+                    Divider()
+                    // ─── vm_stat + Compression ────────────────
+                    vmstatAndCompressionSection
+                }
             }
             .padding()
         }
@@ -149,11 +160,13 @@ struct ContentView: View {
                 }
 
                 // Usage bar
-                usageBar(
-                    fraction: m.usedPercent / 100,
-                    color: usageColor(m.usedPercent),
-                    total: MemoryInfo.humanReadable(m.totalKB)
-                )
+                if settings.showUsageBars {
+                    usageBar(
+                        fraction: m.usedPercent / 100,
+                        color: usageColor(m.usedPercent),
+                        total: MemoryInfo.humanReadable(m.totalKB)
+                    )
+                }
 
                 // Swap
                 HStack(spacing: 20) {
@@ -166,13 +179,17 @@ struct ContentView: View {
                     memCard(settings.text("Swap Free", zh: "Swap 可用"), m.swapFreeKB, color: .green)
                 }
 
-                usageBar(
-                    fraction: m.swapUsedPercent / 100,
-                    color: usageColor(m.swapUsedPercent),
-                    total: MemoryInfo.humanReadable(m.swapTotalKB)
-                )
+                if settings.showUsageBars {
+                    usageBar(
+                        fraction: m.swapUsedPercent / 100,
+                        color: usageColor(m.swapUsedPercent),
+                        total: MemoryInfo.humanReadable(m.swapTotalKB)
+                    )
+                }
 
-                memoryPressureView(m)
+                if settings.showMemoryPressure {
+                    memoryPressureView(m)
+                }
             }
         } else {
             ProgressView(settings.text("Collecting...", zh: "正在采集…"))

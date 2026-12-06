@@ -59,7 +59,7 @@ open build/SwiftFree.app
 | `Sources/SwiftFreeApp/MemoryPressure+App.swift` | 内存压力配色、菜单栏着色与本地化等级名称 |
 | `Sources/SwiftFreeApp/ContentView.swift` | 左右分栏与仪表盘分区 |
 | `Sources/SwiftFreeApp/MemoryViewModel.swift` | 定时刷新、锁定状态、进程列表采集与发布快照 |
-| `Sources/SwiftFreeApp/SettingsView.swift` | 设置窗口：外观、语言、进程数量、菜单栏 |
+| `Sources/SwiftFreeApp/SettingsView.swift` | 设置窗口：外观、语言、显示开关、进程数量、菜单栏 |
 | `Sources/SwiftFreeApp/AboutView.swift` | 关于窗口：图标、版本、链接、MIT 说明 |
 | `Sources/SwiftFreeCore/MemoryInfo.swift` | 共享的 Mach/sysctl 采集与派生指标 |
 | `Sources/SwiftFreeCore/ProcessUsage.swift` | 进程排行采集、分组与 `phys_footprint` 查询 |
@@ -92,7 +92,7 @@ AppDelegate.applicationDidFinishLaunching
 - 修改间隔会通过 `updateInterval(_:)` 在监控运行且未锁定时重启 Timer。
 - “Refresh Now” 直接调用 `refresh()`，锁定状态下也可手动刷新。
 - 锁定会暂停自动刷新，但不清空当前数值。
-- 主题、语言和菜单栏显示状态通过 `UserDefaults` 持久化。
+- 主题、语言、显示开关和菜单栏显示状态通过 `UserDefaults` 持久化。
 - 所选间隔与锁定状态不会跨启动保存。
 - `MemoryViewModel` 标记为 `@MainActor`，内存采集在主 actor 上执行。
 - 顶部进程列表只在“进程”页面可见时采集。`setProcessCollection(_:)` 负责启动/停止后台任务，并通过代数计数器丢弃离开页面或切换分组后返回的过期结果。
@@ -101,7 +101,7 @@ AppDelegate.applicationDidFinishLaunching
 
 主窗口使用左右两栏 `NavigationSplitView`，最小尺寸 `720 × 520`，窗口大小随内容调整。
 
-- **左侧栏**：分区列表，包含 `概览`、`进程` 与 `vm_stat`；后续新增监控项时扩展 `AppSection` 即可。
+- **左侧栏**：分区列表，包含 `概览`、`进程` 与 `vm_stat`；`vm_stat` 入口可在设置中隐藏。
 - **右侧详情**：纵向 `ScrollView`，承载下面的仪表盘分区。
 
 窗口采用标准的 macOS 分栏外观：左侧栏使用系统原生的半透明材质，右侧详情使用不透明的 `controlBackgroundColor`。概览卡片使用 `.ultraThinMaterial` 和细边框。
@@ -203,9 +203,10 @@ hardware  wired  compressed  active  inactive  spec  free  throt
 - **外观** — `跟随系统`、`浅色`、`深色`。通过 `NSApp.appearance` 应用到整个 App。
 - **界面** — `跟随系统`、`中文`、`English`。切换后仪表盘、关于窗口、菜单栏菜单和设置窗口立即更新；`wired`、`compressed`、`purgeable` 等技术指标名保持英文，与 CLI 和系统计数器一致。
 - **进程** — `进程显示数量` 调整 Processes 页面采集的行数，范围 1–200，默认 15。
+- **显示** — `显示内存与 Swap 进度条`、`显示内存压力`、`显示 vm_stat`，三项默认开启。关闭 vm_stat 会同时移除侧边栏入口与概览中的 vm_stat/压缩摘要；关闭进度条会隐藏内存与 Swap 两条 bar；关闭内存压力会隐藏压力卡片，但菜单栏颜色仍反映压力。
 - **菜单栏** — 控制是否显示状态项。关闭后 SwiftFree 会移除 `NSStatusItem`，不再占用菜单栏，并在关闭最后一个窗口后退出。
 
-主题、语言和菜单栏显示状态会跨启动保存；“进程”页面的 RSS、精确与显示数量偏好通过 `settings.processUseRSS`、`settings.processPrecise` 与 `settings.processTopCount` 持久化；刷新间隔和锁定状态不会。
+主题、语言、显示开关和菜单栏显示状态会跨启动保存；“进程”页面的 RSS、精确与显示数量偏好通过 `settings.processUseRSS`、`settings.processPrecise` 与 `settings.processTopCount` 持久化，显示开关使用 `settings.showUsageBars`、`settings.showMemoryPressure` 与 `settings.showVMStat`；刷新间隔和锁定状态不会。
 
 ## 7. 颜色规则
 
@@ -263,7 +264,7 @@ Xcode 通过 `ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon` 编译该资源目�
 
 - 没有历史记录、图表或数据导出。
 - 没有通知。
-- 主题、语言和菜单栏显示状态会保存；刷新间隔和锁定状态在启动时重置。
+- 主题、语言、显示开关和菜单栏显示状态会保存；刷新间隔和锁定状态在启动时重置。
 - 第三方菜单栏管理工具可能隐藏状态项，需要在对应工具中允许显示。
 - App 内没有 CSV/TSV 导出。
 - “进程”页面提供可持久化的 RSS、精确开关与可调行数；`--filter` 与 `--top all` 仍仅在 CLI 中提供。

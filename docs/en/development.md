@@ -187,13 +187,13 @@ Implementation notes:
 - Restart uses `NSWorkspace.OpenConfiguration.createsNewApplicationInstance` and terminates the current process after the new instance launches.
 - The Settings action selector is named `showPreferences`; macOS 26 otherwise attaches a gear image to a selector named `openSettings`.
 - The window toolbar also exposes the interval as a compact timer menu, so it remains reachable when the status item is hidden.
-- `AppSettings` persists `theme`, `language`, `menuBarEnabled`, `processUseRSS`, `processPrecise`, and `processTopCount` in `UserDefaults` under `settings.*` keys.
+- `AppSettings` persists `theme`, `language`, `menuBarEnabled`, `processUseRSS`, `processPrecise`, `processTopCount`, `showUsageBars`, `showMemoryPressure`, and `showVMStat` in `UserDefaults` under `settings.*` keys.
 - `AppDelegate` applies the theme with `NSApp.appearance`, creates or removes the status item as `menuBarEnabled` changes, and returns `!menuBarEnabled` from `applicationShouldTerminateAfterLastWindowClosed`.
 - Localization is a lightweight runtime layer: `AppSettings.text(_:zh:)` and `intervalTitle(_:)` select English or Chinese without `.strings` resources.
-- `SettingsView` uses a grouped `Form` with Appearance, Interface, Processes (top-row stepper), and Menu Bar sections; `AppCommands` replaces the standard About, Settings, and Quit entries and opens the corresponding `Window` scenes.
+- `SettingsView` uses a grouped `Form` with Appearance, Interface, Display switches, Processes (top-row stepper), and Menu Bar sections; `AppCommands` replaces the standard About, Settings, and Quit entries and opens the corresponding `Window` scenes.
 - `AppCommands` does not observe settings changes, so `AppDelegate.updateAppMenuTitles()` rewrites the About/Settings/Quit titles when the language changes.
 - The app imports `SwiftFreeCore` and uses the same formulas as the CLI.
-- The UI is a `NavigationSplitView` with a sidebar and a detail `ScrollView` containing the overview, processes, physical, and compression sections.
+- The UI is a `NavigationSplitView` with a sidebar and a detail `ScrollView` containing the overview, processes, physical, and compression sections. The sidebar filters out `vm_stat` when `settings.showVMStat` is off, and the Overview hides the usage bars, pressure card, and vm_stat summary independently.
 - The Processes page renders a configurable top-N table with a segmented app/command/process grouping control; the vm_stat page adds compressor, reclaim, cumulative-I/O, event, and object-cache tables.
 - The sidebar keeps the native translucent material; the detail pane uses an opaque `controlBackgroundColor` background.
 

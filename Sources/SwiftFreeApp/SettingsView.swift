@@ -28,6 +28,31 @@ struct SettingsView: View {
             }
 
             Section {
+                Toggle(
+                    settings.text("Show memory and swap bars", zh: "显示内存与 Swap 进度条"),
+                    isOn: $settings.showUsageBars
+                )
+                Toggle(
+                    settings.text("Show memory pressure", zh: "显示内存压力"),
+                    isOn: $settings.showMemoryPressure
+                )
+                Toggle(
+                    settings.text("Show vm_stat", zh: "显示 vm_stat"),
+                    isOn: $settings.showVMStat
+                )
+                Text(
+                    settings.text(
+                        "Controls the memory and swap bars on the Overview. The vm_stat switch also hides the sidebar page and the Overview summary.",
+                        zh: "控制概览中的内存与 Swap 进度条；vm_stat 开关同时隐藏侧边栏页面与概览摘要。"
+                    )
+                )
+                .font(.caption)
+                .foregroundStyle(.secondary)
+            } header: {
+                Text(settings.text("Display", zh: "显示"))
+            }
+
+            Section {
                 Stepper(value: $settings.processTopCount, in: 1...200) {
                     Text(
                         settings.text(
@@ -67,7 +92,7 @@ struct SettingsView: View {
         }
         .formStyle(.grouped)
         .padding(20)
-        .frame(width: 460, height: 500)
+        .frame(width: 460, height: 740)
         .navigationTitle(settings.text("Settings", zh: "设置"))
     }
 
