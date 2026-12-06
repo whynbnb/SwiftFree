@@ -120,22 +120,25 @@ hardware  wired  compressed  app  purgeable  cache  available
 
 Non-reclaimable values use red tones; reclaimable values use green.
 
-### vm_stat (Physical Layer)
+### vm_stat summary
 
-A grid showing:
+The Overview dashboard shows a compact physical-layer grid:
 
 ```text
 hardware  wired  compressed  active  inactive  spec  free  throt
 ```
 
+Its heading has a **View all** link that opens the full `vm_stat` page.
+
 ### vm_stat page
 
 The sidebar's `vm_stat` entry opens a dedicated page with the raw `vm_statistics64` counters:
 
-- **Pages** — `free`, `active`, `inactive`, `speculative`, `throttled`, `wired down`, `purgeable`, `file-backed`, `anonymous`, `stored in compressor`, `occupied by compressor`.
-- **Events since boot** — `translation faults`, `copy-on-write`, `zero filled`, `reactivated`, `purged`, `compressions`, `decompressions`, `pageins`, `pageouts`, `swapins`, `swapouts`, `object lookups`, `object hits`.
+- **Pages** — `free`, `active`, `inactive`, `speculative`, `throttled`, `wired down`, `purgeable`, `file-backed`, `anonymous`, `stored in compressor`, `occupied by compressor`. Each row shows the page count, its human-readable size, and its share of total physical pages. Counters overlap, so the shares do not add up to 100%; `stored in compressor` has no share because it is an original-data size rather than a physical page count.
+- **Events since boot** — `translation faults`, `copy-on-write`, `zero filled`, `reactivated`, `purged`, `compressions`, `decompressions`, `pageins`, `pageouts`, `swapins`, `swapouts`.
+- **Object cache** — `object lookups`, `object hits`. These are provided by `vm_statistics64` but not printed by the `vm_stat` command.
 
-Values are page counts grouped for readability. The header shows the kernel page size and the total number of physical pages.
+Hover any row to see a short description of the counter. The header shows the kernel page size, the total number of physical pages, and the total memory size. It also shows the timestamp of the current snapshot, and a **Locked** badge appears when automatic refresh is paused.
 
 ### Memory Compression
 

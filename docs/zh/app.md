@@ -120,22 +120,25 @@ hardware  wired  compressed  app  purgeable  cache  available
 
 不可回收项使用红色系，可回收项使用绿色。
 
-### vm_stat（物理层）
+### vm_stat 摘要
 
-网格显示：
+概览仪表盘显示紧凑的物理层网格：
 
 ```text
 hardware  wired  compressed  active  inactive  spec  free  throt
 ```
 
+标题右侧的 **查看全部** 链接会打开完整的 `vm_stat` 页面。
+
 ### vm_stat 页面
 
 侧边栏的 `vm_stat` 项会打开独立页面，展示 `vm_statistics64` 的原始计数器：
 
-- **页** — `free`、`active`、`inactive`、`speculative`、`throttled`、`wired down`、`purgeable`、`file-backed`、`anonymous`、`stored in compressor`、`occupied by compressor`。
-- **自启动以来的事件** — `translation faults`、`copy-on-write`、`zero filled`、`reactivated`、`purged`、`compressions`、`decompressions`、`pageins`、`pageouts`、`swapins`、`swapouts`、`object lookups`、`object hits`。
+- **页** — `free`、`active`、`inactive`、`speculative`、`throttled`、`wired down`、`purgeable`、`file-backed`、`anonymous`、`stored in compressor`、`occupied by compressor`。每行同时显示页数、人类可读大小，以及占物理页总数的比例。各计数器存在重叠，占比总和不一定为 100%；`stored in compressor` 表示原始数据大小，不是物理页占用，因此不显示占比。
+- **自启动以来的事件** — `translation faults`、`copy-on-write`、`zero filled`、`reactivated`、`purged`、`compressions`、`decompressions`、`pageins`、`pageouts`、`swapins`、`swapouts`。
+- **对象缓存** — `object lookups`、`object hits`。这些值由 `vm_statistics64` 提供，但 `vm_stat` 命令不显示。
 
-数值为页数，带千位分隔以方便阅读。标题下方显示内核页大小和物理页总数。
+将鼠标悬停在任意一行上可查看该计数器的简短说明。页面顶部显示内核页大小、物理页总数和总内存大小，并显示当前快照的更新时间；暂停自动刷新时会显示 **已锁定** 标记。
 
 ### Memory Compression
 

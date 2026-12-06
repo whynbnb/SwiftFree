@@ -216,7 +216,18 @@ struct ContentView: View {
     private var vmstatSection: some View {
         if let m = vm.info {
             VStack(alignment: .leading, spacing: 8) {
-                Text(settings.text("vm_stat (Physical Layer)", zh: "vm_stat（物理层）")).font(.headline)
+                HStack(alignment: .firstTextBaseline) {
+                    Text(settings.text("vm_stat Summary", zh: "vm_stat 摘要")).font(.headline)
+                    Spacer()
+                    Button {
+                        selection = .vmStat
+                    } label: {
+                        Text(settings.text("View all", zh: "查看全部"))
+                            .font(.caption)
+                    }
+                    .buttonStyle(.link)
+                    .help(settings.text("Open the full vm_stat page", zh: "打开完整的 vm_stat 页面"))
+                }
                 Grid(alignment: .trailing, horizontalSpacing: 16, verticalSpacing: 4) {
                     GridRow {
                         Text("hardware").foregroundStyle(.secondary)
@@ -278,11 +289,21 @@ struct ContentView: View {
             if let m = vm.info {
                 VStack(alignment: .leading, spacing: 16) {
                     VStack(alignment: .leading, spacing: 4) {
-                        Text(settings.text("vm_stat (Physical Counters)", zh: "vm_stat（物理计数器）"))
-                            .font(.headline)
+                        HStack(alignment: .firstTextBaseline) {
+                            Text(settings.text("vm_stat (Physical Counters)", zh: "vm_stat（物理计数器）"))
+                                .font(.headline)
+                            Spacer()
+                            if vm.isLocked {
+                                Label(settings.text("Locked", zh: "已锁定"), systemImage: "lock.fill")
+                                    .font(.caption)
+                                    .foregroundStyle(.orange)
+                            }
+                        }
                         Text(
                             "\(settings.text("Page size", zh: "页大小")) \(h(m.pageSize / 1024)) · "
-                                + "\(m.totalPages.formatted()) \(settings.text("pages", zh: "页"))"
+                                + "\(m.totalPages.formatted()) \(settings.text("pages", zh: "页")) · "
+                                + "\(h(m.totalKB))"
+                                + updatedSuffix
                         )
                         .font(.caption)
                         .foregroundStyle(.secondary)
@@ -290,37 +311,79 @@ struct ContentView: View {
 
                     Divider()
 
-                    statGroup(title: settings.text("Pages", zh: "页"), rows: [
-                        ("free", m.free),
-                        ("active", m.active),
-                        ("inactive", m.inactive),
-                        ("speculative", m.speculative),
-                        ("throttled", m.throttled),
-                        ("wired down", m.wired),
-                        ("purgeable", m.purgeable),
-                        ("file-backed", m.fileBacked),
-                        ("anonymous", m.anonymous),
-                        ("stored in compressor", m.compressorStored),
-                        ("occupied by compressor", m.compressorOccupied),
-                    ])
+                    pageTable(m)
 
                     Divider()
 
-                    statGroup(title: settings.text("Events since boot", zh: "自启动以来的事件"), rows: [
-                        ("translation faults", m.faults),
-                        ("copy-on-write", m.copyOnWrite),
-                        ("zero filled", m.zeroFilled),
-                        ("reactivated", m.reactivations),
-                        ("purged", m.purges),
-                        ("compressions", m.compressions),
-                        ("decompressions", m.decompressions),
-                        ("pageins", m.pageIns),
-                        ("pageouts", m.pageOuts),
-                        ("swapins", m.swapIns),
-                        ("swapouts", m.swapOuts),
-                        ("object lookups", m.lookups),
-                        ("object hits", m.hits),
-                    ])
+                    countTable(
+                        title: settings.text("Events since boot", zh: "自启动以来的事件"),
+                        rows: [
+                            (
+                                "translation faults", m.faults,
+                                settings.text("Address translation faults since boot.", zh: "自启动以来的地址转换错误次数。")
+                            ),
+                            (
+                                "copy-on-write", m.copyOnWrite,
+                                settings.text("Copy-on-write faults since boot.", zh: "自启动以来的写时复制次数。")
+                            ),
+                            (
+                                "zero filled", m.zeroFilled,
+                                settings.text("Pages zero-filled on demand since boot.", zh: "自启动以来按需清零的页数。")
+                            ),
+                            (
+                                "reactivated", m.reactivations,
+                                settings.text("Inactive pages reactivated since boot.", zh: "自启动以来重新激活的非活跃页数。")
+                            ),
+                            (
+                                "purged", m.purges,
+                                settings.text("Pages purged since boot.", zh: "自启动以来被清除的页数。")
+                            ),
+                            (
+                                "compressions", m.compressions,
+                                settings.text("Compression operations since boot.", zh: "自启动以来的压缩次数。")
+                            ),
+                            (
+                                "decompressions", m.decompressions,
+                                settings.text("Decompression operations since boot.", zh: "自启动以来的解压次数。")
+                            ),
+                            (
+                                "pageins", m.pageIns,
+                                settings.text("Pages read from disk since boot.", zh: "自启动以来从磁盘读入的页数。")
+                            ),
+                            (
+                                "pageouts", m.pageOuts,
+                                settings.text("Pages written to disk since boot.", zh: "自启动以来写入磁盘的页数。")
+                            ),
+                            (
+                                "swapins", m.swapIns,
+                                settings.text("Pages swapped in since boot.", zh: "自启动以来换入的页数。")
+                            ),
+                            (
+                                "swapouts", m.swapOuts,
+                                settings.text("Pages swapped out since boot.", zh: "自启动以来换出的页数。")
+                            ),
+                        ]
+                    )
+
+                    Divider()
+
+                    countTable(
+                        title: settings.text("Object cache", zh: "对象缓存"),
+                        caption: settings.text(
+                            "Provided by vm_statistics64 but not printed by vm_stat.",
+                            zh: "由 vm_statistics64 提供，vm_stat 命令不显示。"
+                        ),
+                        rows: [
+                            (
+                                "object lookups", m.lookups,
+                                settings.text("Object cache lookups since boot.", zh: "自启动以来的对象缓存查找次数。")
+                            ),
+                            (
+                                "object hits", m.hits,
+                                settings.text("Object cache hits since boot.", zh: "自启动以来的对象缓存命中次数。")
+                            ),
+                        ]
+                    )
                 }
                 .padding()
             } else {
@@ -329,11 +392,117 @@ struct ContentView: View {
         }
     }
 
-    private func statGroup(title: String, rows: [(String, UInt64)]) -> some View {
+    private func pageTable(_ m: MemoryInfo) -> some View {
+        let rows: [(String, UInt64, Bool, String)] = [
+            ("free", m.free, true, settings.text("Pages not in use.", zh: "完全空闲的页。")),
+            ("active", m.active, true, settings.text("Pages recently used.", zh: "最近被访问的活跃页。")),
+            (
+                "inactive", m.inactive, true,
+                settings.text("Pages not recently used but still in memory.", zh: "近期未访问但仍在内存中的页。")
+            ),
+            (
+                "speculative", m.speculative, true,
+                settings.text("Pages read ahead from disk but not yet used.", zh: "从磁盘预读、尚未真正使用的页。")
+            ),
+            ("throttled", m.throttled, true, settings.text("Pages whose I/O is throttled.", zh: "I/O 被节流的页。")),
+            (
+                "wired down", m.wired, true,
+                settings.text("Pages locked by the kernel and cannot be paged out.", zh: "内核锁定、不可换出的页。")
+            ),
+            (
+                "purgeable", m.purgeable, true,
+                settings.text("Pages the system can purge under memory pressure.", zh: "内存压力下系统可清除的页。")
+            ),
+            (
+                "file-backed", m.fileBacked, true,
+                settings.text("Pages backed by files, including caches.", zh: "由文件支持的页，包括文件缓存。")
+            ),
+            (
+                "anonymous", m.anonymous, true,
+                settings.text("Anonymous memory used by apps and processes.", zh: "应用与进程使用的匿名内存。")
+            ),
+            (
+                "stored in compressor", m.compressorStored, false,
+                settings.text(
+                    "Original uncompressed size of data in the compressor.",
+                    zh: "压缩器中数据的原始未压缩大小。"
+                )
+            ),
+            (
+                "occupied by compressor", m.compressorOccupied, true,
+                settings.text(
+                    "Physical pages currently held by the compressor.",
+                    zh: "压缩器当前占用的物理页。"
+                )
+            ),
+        ]
+        let pageKB = m.pageSize / 1024
+
+        return VStack(alignment: .leading, spacing: 8) {
+            Text(settings.text("Pages", zh: "页"))
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+            Text(
+                settings.text(
+                    "Shares are relative to total physical pages; counters overlap and do not sum to 100%.",
+                    zh: "占比相对于物理页总数；各计数器存在重叠，总和不一定为 100%。"
+                )
+            )
+            .font(.caption2)
+            .foregroundStyle(.tertiary)
+            Grid(alignment: .leading, horizontalSpacing: 20, verticalSpacing: 4) {
+                GridRow {
+                    Text(settings.text("Counter", zh: "计数器"))
+                    Text(settings.text("Pages", zh: "页数"))
+                        .frame(minWidth: 80, alignment: .trailing)
+                    Text(settings.text("Size", zh: "大小"))
+                        .frame(minWidth: 64, alignment: .trailing)
+                    Text(settings.text("Share", zh: "占比"))
+                        .frame(minWidth: 52, alignment: .trailing)
+                }
+                .font(.caption2)
+                .foregroundStyle(.secondary)
+
+                ForEach(Array(rows.enumerated()), id: \.offset) { _, row in
+                    let share = m.totalPages > 0
+                        ? Double(row.1) / Double(m.totalPages) * 100
+                        : 0
+                    GridRow {
+                        Text(row.0)
+                            .foregroundStyle(.secondary)
+                        Text(row.1.formatted())
+                            .monospacedDigit()
+                            .frame(minWidth: 80, alignment: .trailing)
+                        Text(h(row.1 * pageKB))
+                            .monospacedDigit()
+                            .frame(minWidth: 64, alignment: .trailing)
+                            .foregroundStyle(.secondary)
+                        Text(row.2 ? String(format: "%.1f%%", share) : "—")
+                            .monospacedDigit()
+                            .frame(minWidth: 52, alignment: .trailing)
+                            .foregroundStyle(.secondary)
+                    }
+                    .font(.system(.body, design: .monospaced))
+                    .help(row.3)
+                }
+            }
+        }
+    }
+
+    private func countTable(
+        title: String,
+        caption: String? = nil,
+        rows: [(String, UInt64, String)]
+    ) -> some View {
         VStack(alignment: .leading, spacing: 8) {
             Text(title)
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
+            if let caption {
+                Text(caption)
+                    .font(.caption2)
+                    .foregroundStyle(.tertiary)
+            }
             Grid(alignment: .leading, horizontalSpacing: 24, verticalSpacing: 4) {
                 ForEach(Array(rows.enumerated()), id: \.offset) { _, row in
                     GridRow {
@@ -344,12 +513,19 @@ struct ContentView: View {
                             .frame(minWidth: 120, alignment: .trailing)
                     }
                     .font(.system(.body, design: .monospaced))
+                    .help(row.2)
                 }
             }
         }
     }
 
     // MARK: - Helpers
+    private var updatedSuffix: String {
+        guard let updated = vm.lastUpdated else { return "" }
+        let time = updated.formatted(date: .omitted, time: .standard)
+        return " · \(settings.text("Updated", zh: "更新于")) \(time)"
+    }
+
     private func sectionTitle(_ section: AppSection) -> String {
         switch section {
         case .overview:
