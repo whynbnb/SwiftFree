@@ -16,7 +16,7 @@ macOS 内存使用查看工具，源自 [`x free`](https://github.com/x-cmd/x-cm
 
 - **Shell** — 单文件脚本，无需构建
 - **Swift CLI** — 原生 Mach API，适合脚本调用
-- **SwiftUI App** — 实时内存仪表盘，支持菜单栏读数、玻璃窗口与主题/语言设置
+- **SwiftUI App** — 实时内存仪表盘，支持半透明侧边栏、菜单栏读数与主题/语言设置
 
 Swift 目标需要 macOS 15+ 与 Swift 6+；Shell 脚本仅需标准 macOS 工具。
 

@@ -180,7 +180,7 @@ swift scripts/generate-icon.swift
 - `AppCommands` 不会响应设置变化，因此 `AppDelegate.updateAppMenuTitles()` 在语言切换时直接改写关于/设置/退出标题。
 - App 通过 `import SwiftFreeCore` 使用与 CLI 相同的公式。
 - 界面是 `NavigationSplitView`，左侧为侧边栏，右侧 `ScrollView` 包含概览、逻辑层、物理层、压缩分区。
-- `VisualEffectView` 提供玻璃背景，`WindowConfigurator` 将窗口设为透明。
+- 左侧栏保留系统原生半透明材质；右侧详情使用不透明的 `controlBackgroundColor` 背景。
 
 ## 7. 实现对比
 

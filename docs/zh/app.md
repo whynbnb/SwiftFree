@@ -59,7 +59,6 @@ open build/SwiftFree.app
 | `Sources/SwiftFreeApp/ContentView.swift` | 左右分栏与仪表盘分区 |
 | `Sources/SwiftFreeApp/MemoryViewModel.swift` | 定时刷新、锁定状态与发布快照 |
 | `Sources/SwiftFreeApp/SettingsView.swift` | 设置窗口：外观、语言、菜单栏 |
-| `Sources/SwiftFreeApp/VisualEffectView.swift` | 玻璃背景与透明窗口配置 |
 | `Sources/SwiftFreeApp/AboutView.swift` | 关于窗口：图标、版本、链接、MIT 说明 |
 | `Sources/SwiftFreeCore/MemoryInfo.swift` | 共享的 Mach/sysctl 采集与派生指标 |
 
@@ -102,7 +101,7 @@ AppDelegate.applicationDidFinishLaunching
 - **左侧栏**：分区列表，包含 `Overview` 与 `vm_stat`；后续新增监控项时扩展 `AppSection` 即可。
 - **右侧详情**：纵向 `ScrollView`，承载下面的仪表盘分区。
 
-窗口支持玻璃效果：`VisualEffectView` 通过 `NSVisualEffectView`（`.underWindowBackground`、`.behindWindow`）采样桌面背景，`WindowConfigurator` 将窗口设为透明并让内容延伸到标题栏下。概览卡片使用 `.ultraThinMaterial` 和细边框。
+窗口采用标准的 macOS 分栏外观：左侧栏使用系统原生的半透明材质，右侧详情使用不透明的窗口背景。概览卡片使用 `.ultraThinMaterial` 和细边框。
 
 ### Memory Overview
 

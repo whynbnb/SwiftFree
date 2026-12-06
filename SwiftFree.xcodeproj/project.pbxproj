@@ -14,7 +14,6 @@
 		B2A07BD506F69CDED2A11819 /* main.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2A2185B76ECE51B36E317000 /* main.swift */; };
 		B801C361E2B0128954E61F32 /* MemoryViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2F292544CD22E2A170D82F0C /* MemoryViewModel.swift */; };
 		B8D5CE036FDDBC952100F604 /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 81056163D7F1D900103EAE09 /* SettingsView.swift */; };
-		D01726F5729791F93CCA7BB9 /* VisualEffectView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C247440230AB5CDC8E417B8E /* VisualEffectView.swift */; };
 		D0616E161E369DF5D6C4008C /* StatusBarController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8BCC128BC17A51D44DEBF692 /* StatusBarController.swift */; };
 		D6326DD5F08F3643AC2B9251 /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BEA91699B7209BD06FD8A017 /* ContentView.swift */; };
 		E90AC9B0045322A716446052 /* SwiftFreeCore in Frameworks */ = {isa = PBXBuildFile; productRef = 0E790409F23D3E612DCB37D4 /* SwiftFreeCore */; };
@@ -40,7 +39,6 @@
 		AAD54072934418B75944B1DD /* SwiftFree */ = {isa = PBXFileReference; lastKnownFileType = folder; name = SwiftFree; path = .; sourceTree = SOURCE_ROOT; };
 		BBB9258EAABBF6DBC4567E90 /* generate-icon.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "generate-icon.swift"; sourceTree = "<group>"; };
 		BEA91699B7209BD06FD8A017 /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
-		C247440230AB5CDC8E417B8E /* VisualEffectView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VisualEffectView.swift; sourceTree = "<group>"; };
 		D976A24BAD49A202B4909153 /* SwiftFreeCLI */ = {isa = PBXFileReference; includeInIndex = 0; path = SwiftFreeCLI; sourceTree = BUILT_PRODUCTS_DIR; };
 		DA73F5C4FD303B925D4BB437 /* SwiftFree.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = SwiftFree.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		E492F902BA0D37862B04080E /* AppIconSource.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = AppIconSource.png; sourceTree = "<group>"; };
@@ -150,7 +148,6 @@
 				81056163D7F1D900103EAE09 /* SettingsView.swift */,
 				8BCC128BC17A51D44DEBF692 /* StatusBarController.swift */,
 				421E489EE5BB40AFAEA0DB56 /* SwiftFreeApp.swift */,
-				C247440230AB5CDC8E417B8E /* VisualEffectView.swift */,
 				4A8FD612B4BD4CCF2D26E694 /* Resources */,
 			);
 			path = SwiftFreeApp;
@@ -278,7 +275,6 @@
 				B8D5CE036FDDBC952100F604 /* SettingsView.swift in Sources */,
 				D0616E161E369DF5D6C4008C /* StatusBarController.swift in Sources */,
 				F32C72346BD94E32BCCC6727 /* SwiftFreeApp.swift in Sources */,
-				D01726F5729791F93CCA7BB9 /* VisualEffectView.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

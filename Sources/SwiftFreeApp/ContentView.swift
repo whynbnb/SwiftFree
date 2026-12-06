@@ -41,12 +41,8 @@ struct ContentView: View {
             .navigationSplitViewColumnWidth(min: 160, ideal: 180, max: 240)
         } detail: {
             detailView
+                .background(Color(nsColor: .controlBackgroundColor))
         }
-        .background {
-            VisualEffectView(material: .underWindowBackground)
-                .ignoresSafeArea()
-        }
-        .background(WindowConfigurator())
         .frame(minWidth: 720, minHeight: 520)
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
@@ -550,7 +546,7 @@ struct ContentView: View {
         .padding(8)
         .background(
             RoundedRectangle(cornerRadius: 8, style: .continuous)
-                .fill(.ultraThinMaterial)
+                .fill(.regularMaterial)
         )
         .overlay(
             RoundedRectangle(cornerRadius: 8, style: .continuous)

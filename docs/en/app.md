@@ -59,7 +59,6 @@ The bundle is not code-signed or notarized. It is intended for local use; distri
 | `Sources/SwiftFreeApp/ContentView.swift` | Sidebar/detail split view and dashboard sections |
 | `Sources/SwiftFreeApp/MemoryViewModel.swift` | Timer-driven refresh, lock state, and published snapshot |
 | `Sources/SwiftFreeApp/SettingsView.swift` | Settings window: appearance, language, menu bar |
-| `Sources/SwiftFreeApp/VisualEffectView.swift` | Frosted-glass window background and transparent-window setup |
 | `Sources/SwiftFreeApp/AboutView.swift` | About window: icon, version, link, MIT notice |
 | `Sources/SwiftFreeCore/MemoryInfo.swift` | Shared Mach/sysctl collection and derived metrics |
 
@@ -102,7 +101,7 @@ The main window uses a two-column `NavigationSplitView` with a minimum size of `
 - **Sidebar** — section list with `Overview` and `vm_stat`; new monitors can be added as additional `AppSection` cases.
 - **Detail** — a vertical `ScrollView` with the dashboard sections below.
 
-The window uses a frosted-glass background: `VisualEffectView` samples the desktop with `NSVisualEffectView` (`.underWindowBackground`, `.behindWindow`), while `WindowConfigurator` makes the window transparent and extends the content under the title bar. Summary cards use `.ultraThinMaterial` with a subtle border.
+The window uses the standard macOS split-view look: the sidebar has a native translucent material, while the detail pane uses the opaque window background. Summary cards use `.ultraThinMaterial` with a subtle border.
 
 ### Memory Overview
 

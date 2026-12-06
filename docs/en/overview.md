@@ -28,7 +28,6 @@ The project is a standalone extraction of the `x free` module from [`x-cmd`](htt
 | `Sources/SwiftFreeApp/AppSettings.swift` | Persisted theme, language, and menu bar settings |
 | `Sources/SwiftFreeApp/StatusBarController.swift` | Menu bar readout, interval submenu, lock and refresh actions |
 | `Sources/SwiftFreeApp/SettingsView.swift` | Appearance, interface, and menu bar settings |
-| `Sources/SwiftFreeApp/VisualEffectView.swift` | Frosted-glass window background |
 | `Sources/SwiftFreeApp/SwiftFreeApp.swift` | `@main` app entry point and scenes |
 | `Sources/SwiftFreeApp/AboutView.swift` | About window and app menu integration |
 | `Sources/SwiftFreeApp/Resources/Assets.xcassets` | Xcode app icon asset catalog |

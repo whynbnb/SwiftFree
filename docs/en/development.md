@@ -180,7 +180,7 @@ Implementation notes:
 - `AppCommands` does not observe settings changes, so `AppDelegate.updateAppMenuTitles()` rewrites the About/Settings/Quit titles when the language changes.
 - The app imports `SwiftFreeCore` and uses the same formulas as the CLI.
 - The UI is a `NavigationSplitView` with a sidebar and a detail `ScrollView` containing the overview, detail, physical, and compression sections.
-- `VisualEffectView` supplies the frosted-glass background and `WindowConfigurator` makes the window transparent.
+- The sidebar keeps the native translucent material; the detail pane uses an opaque `controlBackgroundColor` background.
 
 ## 7. Implementation comparison
 
