@@ -297,8 +297,8 @@ struct ContentView: View {
                             .foregroundStyle(.secondary)
                             .help(
                                 settings.text(
-                                    "Shows the top 10 processes by phys_footprint. Helper processes inside the same app are merged. Turn on RSS to rank by resident set size instead.",
-                                    zh: "按物理占用（phys_footprint）列出前 10 个进程；同一应用的辅助进程会合并显示。打开 RSS 后改用常驻内存排序。"
+                                    "Shows the top 10 processes by phys_footprint, Activity Monitor's memory size. It includes compressed and swapped dirty pages, so it can be much larger than RSS. Helper processes inside the same app are merged.",
+                                    zh: "按物理占用（phys_footprint）列出前 10 个进程；这是“活动监视器”使用的内存口径，包含已压缩和已换出的脏页，因此可能远高于 RSS。同一应用的辅助进程会合并显示。"
                                 )
                             )
                         Spacer()
@@ -342,8 +342,8 @@ struct ContentView: View {
                     }
                     .help(
                         settings.text(
-                            "Rank by phys_footprint or RSS. RSS counts shared memory once per process and may overstate total memory.",
-                            zh: "按 phys_footprint 或 RSS 排序。RSS 会在每个进程中重复计算共享内存，可能高估总占用。"
+                            "phys_footprint includes compressed and swapped dirty pages and can be much larger than RSS. RSS counts only pages currently resident in memory.",
+                            zh: "phys_footprint 包含已压缩和已换出的脏页，可能远高于 RSS；RSS 只统计当前驻留在内存中的页。"
                         )
                     )
                 }

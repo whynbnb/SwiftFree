@@ -125,7 +125,7 @@ Non-reclaimable values use red tones; reclaimable values use green.
 
 The `Processes` page shows the top 10 memory consumers, matching the upstream `x free --top` view:
 
-- Memory is `phys_footprint` from `proc_pid_rusage`, the same measure Activity Monitor uses. A remembered **phys_footprint / RSS** switch ranks by `ps` RSS instead.
+- Memory is `phys_footprint` from `proc_pid_rusage`, the same measure Activity Monitor uses. It includes compressed and swapped-out dirty pages, so it can be much larger than RSS. A remembered **phys_footprint / RSS** switch ranks by `ps` RSS instead.
 - The info icon next to the heading holds the short footprint/grouping hint, while the snapshot timestamp stays visible.
 - Grouping defaults to **App**: helper processes inside an `.app` bundle are merged, so an app appears once with a process count. The segmented control also offers **Command** (group by executable path) and **Process** (one row per PID).
 - Columns are rank, `MEM`, share of physical memory, process count, elapsed time, and process name.

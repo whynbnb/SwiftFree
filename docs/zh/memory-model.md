@@ -205,7 +205,7 @@ total    = used + reusable
 
 进程视图与系统级内存模型刻意分开：
 
-- **`MEM`（`phys_footprint`）** 是 `proc_pid_rusage` 报告的物理占用，与“活动监视器”口径一致，包含压缩内存与 IOKit 相关内存。
+- **`MEM`（`phys_footprint`）** 是 `proc_pid_rusage` 报告的物理占用，与“活动监视器”口径一致，包含已压缩内存、已换出的脏页以及 IOKit 相关内存。因此一个分组可能显示数 GB，而对应 RSS 只有几百 MB。
 - **`RSS`** 是 `ps` 报告的常驻集大小。它会在每个进程中重复计算共享页，因此把所有进程的 RSS 相加可能超过物理内存。`--rss` 选择该模式。
 - **分组内存** 是组内各进程 `phys_footprint` 之和。分组本身不会去除共享内存，`--precise` 才会用 `footprint` 的 `Summary Footprint` 去重。
 - **分组规则** 与上游一致：`auto` 合并 `/Applications` 与 `/System/Applications` 下同一应用包的辅助进程；`cmd` 按可执行路径分组；`none` 每个 PID 一行。

@@ -205,7 +205,7 @@ A ratio of `53%` means the compressor uses 53% of the original size and saves ab
 
 The process view is intentionally separate from the system-wide memory model:
 
-- **`MEM` (`phys_footprint`)** is the physical footprint reported by `proc_pid_rusage`. It is the same measure Activity Monitor uses and includes compressed and IOKit-backed memory.
+- **`MEM` (`phys_footprint`)** is the physical footprint reported by `proc_pid_rusage`. It is the same measure Activity Monitor uses and includes compressed, swapped-out dirty, and IOKit-backed memory. This is why a group can be gigabytes while its RSS is only hundreds of megabytes.
 - **`RSS`** is the resident set size from `ps`. It counts shared pages once per process, so summing RSS across processes can exceed physical memory. `--rss` selects this mode.
 - **Group memory** is the sum of the member processes' `phys_footprint` values. Grouping does not remove shared memory by itself; that is what `--precise` does with `footprint`'s `Summary Footprint`.
 - **Grouping** uses the upstream rules: `auto` merges helpers inside `/Applications` and `/System/Applications` app bundles; `cmd` groups by executable path; `none` keeps one PID per row.
