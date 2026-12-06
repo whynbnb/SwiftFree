@@ -58,7 +58,7 @@ The bundle is not code-signed or notarized. It is intended for local use; distri
 | `Sources/SwiftFreeApp/StatusBarController.swift` | Menu bar status item, interval submenu, lock and refresh actions |
 | `Sources/SwiftFreeApp/ContentView.swift` | Sidebar/detail split view and dashboard sections |
 | `Sources/SwiftFreeApp/MemoryViewModel.swift` | Timer-driven refresh, lock state, process-list collection, and published snapshot |
-| `Sources/SwiftFreeApp/SettingsView.swift` | Settings window: appearance, language, menu bar |
+| `Sources/SwiftFreeApp/SettingsView.swift` | Settings window: appearance, language, process count, menu bar |
 | `Sources/SwiftFreeApp/AboutView.swift` | About window: icon, version, link, MIT notice |
 | `Sources/SwiftFreeCore/MemoryInfo.swift` | Shared Mach/sysctl collection and derived metrics |
 | `Sources/SwiftFreeCore/ProcessUsage.swift` | Top-process collection, grouping, and `phys_footprint` lookup |
@@ -123,7 +123,7 @@ Non-reclaimable values use red tones; reclaimable values use green.
 
 ### Processes
 
-The `Processes` page shows the top 10 memory consumers, matching the upstream `x free --top` view:
+The `Processes` page shows the top memory consumers (15 by default, adjustable in Settings), matching the upstream `x free --top` view:
 
 - Memory is `phys_footprint` from `proc_pid_rusage`, the same measure Activity Monitor uses. It includes compressed and swapped-out dirty pages, so it can be much larger than RSS. A remembered **phys_footprint / RSS** switch ranks by `ps` RSS instead.
 - A remembered **Precise** switch calls `/usr/bin/footprint` for multi-process groups, removing duplicated shared memory. It is slower and is disabled while RSS mode is active.
@@ -199,9 +199,10 @@ Open it from **SwiftFree > Settings…** (`⌘,`) or the menu bar item's **Setti
 
 - **Appearance** — `System`, `Light`, or `Dark`. The choice is applied to the whole app through `NSApp.appearance`.
 - **Interface** — `System`, `中文`, or `English`. Switching language updates the dashboard, About window, status menu, and Settings immediately. Technical metric names such as `wired`, `compressed`, and `purgeable` intentionally remain in English to match the CLI and system counters.
+- **Processes** — `Top processes` adjusts how many rows the Processes page collects, from 1 to 200. The default is 15.
 - **Menu Bar** — toggles the status item. When it is off, SwiftFree removes its `NSStatusItem`, no longer occupies the menu bar, and quits after the last window closes.
 
-Theme, language, and menu bar visibility persist across launches. The Processes page's RSS and Precise preferences are persisted as `settings.processUseRSS` and `settings.processPrecise`. The refresh interval and lock state do not.
+Theme, language, and menu bar visibility persist across launches. The Processes page's RSS, Precise, and row-count preferences are persisted as `settings.processUseRSS`, `settings.processPrecise`, and `settings.processTopCount`. The refresh interval and lock state do not.
 
 ## 7. Color rules
 
@@ -261,7 +262,7 @@ The asset catalog and source image are tracked in git. There is no longer a root
 - Theme, language, and menu bar visibility persist; the interval and lock state reset on launch.
 - Third-party menu bar managers can hide the status item until it is allowed in their settings.
 - No CSV/TSV export in the app.
-- The Processes page has persisted RSS and Precise switches; the CLI's `--filter` and custom `--top` counts are not exposed in the app.
+- The Processes page has persisted RSS and Precise switches plus a configurable row count; `--filter` and `--top all` remain CLI-only.
 - `MemoryInfo.collect()` calls `fatalError` if `host_statistics64` fails; there is no in-app recovery path.
 - The app has no tests, sandbox entitlements, signing, or notarization configuration.
 

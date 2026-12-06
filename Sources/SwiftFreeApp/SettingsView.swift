@@ -28,6 +28,27 @@ struct SettingsView: View {
             }
 
             Section {
+                Stepper(value: $settings.processTopCount, in: 1...200) {
+                    Text(
+                        settings.text(
+                            "Top processes: \(settings.processTopCount)",
+                            zh: "进程显示数量：\(settings.processTopCount)"
+                        )
+                    )
+                }
+                Text(
+                    settings.text(
+                        "Number of rows on the Processes page. Default is 15.",
+                        zh: "进程页面显示的行数，默认 15。"
+                    )
+                )
+                .font(.caption)
+                .foregroundStyle(.secondary)
+            } header: {
+                Text(settings.text("Processes", zh: "进程"))
+            }
+
+            Section {
                 Toggle(
                     settings.text("Show menu bar icon", zh: "显示菜单栏图标"),
                     isOn: $settings.menuBarEnabled
@@ -46,7 +67,7 @@ struct SettingsView: View {
         }
         .formStyle(.grouped)
         .padding(20)
-        .frame(width: 460, height: 400)
+        .frame(width: 460, height: 500)
         .navigationTitle(settings.text("Settings", zh: "设置"))
     }
 

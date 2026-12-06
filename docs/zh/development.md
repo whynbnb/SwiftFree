@@ -173,7 +173,7 @@ swift scripts/generate-icon.swift
 - `SwiftFreeApp` 是 `Sources/SwiftFreeApp/SwiftFreeApp.swift` 中的 `@main` 入口。
 - `AppDelegate` 持有唯一的 `MemoryViewModel` 和 `StatusBarController`。
 - App 启动时由 AppDelegate 开始监控，视图不再控制 Timer 生命周期。
-- `MemoryViewModel` 标记为 `@MainActor`，发布 `info`、`interval`、`isLocked`、`lastUpdated`，以及进程快照 `processes`、`processGroup`、`processUseRSS`、`processPrecise`、`processesUpdated`、`isCollectingProcesses`。
+- `MemoryViewModel` 标记为 `@MainActor`，发布 `info`、`interval`、`isLocked`、`lastUpdated`，以及进程快照 `processes`、`processGroup`、`processUseRSS`、`processPrecise`、`processLimit`、`processesUpdated`、`isCollectingProcesses`。
 - `startMonitoring()` 立即刷新并创建一个重复 `Timer`。
 - `setLocked(_:)` 暂停或重启 Timer；锁定期间 `refresh()` 仍可手动刷新。
 - `updateInterval(_:)` 修改间隔，并在监控中且未锁定时重启 Timer。
@@ -181,18 +181,19 @@ swift scripts/generate-icon.swift
 - `updateProcessGroup(_:)` 切换 `auto`/`cmd`/`none` 并立即重新采集。
 - `updateProcessUseRSS(_:)` 在 `phys_footprint` 与 RSS 之间切换并重新采集；页面打开时从 `settings.processUseRSS` 读取上次选择。
 - `updateProcessPrecise(_:)` 切换 footprint 去重并重新采集；页面打开时从 `settings.processPrecise` 读取上次选择。定时刷新在已有进程采集进行中时会跳过新任务。
+- `updateProcessLimit(_:)` 将行数限制在 `1...200` 并重新采集；数值来自 `settings.processTopCount`。
 - `StatusBarController` 创建 `NSStatusItem`，标题显示使用率，`NSMenu` 中折叠间隔子菜单、锁定、刷新、设置、关于、重启和退出操作。
 - 重启使用 `NSWorkspace.OpenConfiguration.createsNewApplicationInstance`，新实例启动后退出当前进程。
 - 设置项的 selector 使用 `showPreferences`；macOS 26 会为名为 `openSettings` 的 selector 自动添加齿轮图标，因此改名后菜单不再显示齿轮。
 - 窗口标题栏也提供紧凑的间隔计时器菜单，状态项被隐藏时仍可切换。
-- `AppSettings` 将 `theme`、`language`、`menuBarEnabled`、`processUseRSS`、`processPrecise` 持久化到 `UserDefaults` 的 `settings.*` 键。
+- `AppSettings` 将 `theme`、`language`、`menuBarEnabled`、`processUseRSS`、`processPrecise`、`processTopCount` 持久化到 `UserDefaults` 的 `settings.*` 键。
 - `AppDelegate` 通过 `NSApp.appearance` 应用主题，根据 `menuBarEnabled` 创建或移除状态项，并在关闭最后一个窗口时返回 `!menuBarEnabled`。
 - 本地化是轻量运行时方案：`AppSettings.text(_:zh:)` 和 `intervalTitle(_:)` 直接选择中英文，不依赖 `.strings` 资源。
-- `SettingsView` 使用分组 `Form`；`AppCommands` 替换系统关于/设置/退出菜单项并打开对应 `Window` 场景。
+- `SettingsView` 使用分组 `Form`，包含外观、界面、进程（行数 Stepper）与菜单栏分区；`AppCommands` 替换系统关于/设置/退出菜单项并打开对应 `Window` 场景。
 - `AppCommands` 不会响应设置变化，因此 `AppDelegate.updateAppMenuTitles()` 在语言切换时直接改写关于/设置/退出标题。
 - App 通过 `import SwiftFreeCore` 使用与 CLI 相同的公式。
 - 界面是 `NavigationSplitView`，左侧为侧边栏，右侧 `ScrollView` 包含概览、进程、物理层、压缩分区。
-- “进程”页面用分段控件切换应用/命令/进程分组，渲染前 10 行；`vm_stat` 页面增加压缩器、回收管线、累计 I/O、事件与对象缓存表格。
+- “进程”页面用分段控件切换应用/命令/进程分组，渲染可配置的前 N 行；`vm_stat` 页面增加压缩器、回收管线、累计 I/O、事件与对象缓存表格。
 - 左侧栏保留系统原生半透明材质；右侧详情使用不透明的 `controlBackgroundColor` 背景。
 
 ## 7. 实现对比

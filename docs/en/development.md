@@ -173,7 +173,7 @@ Implementation notes:
 - `SwiftFreeApp` is the `@main` entry point in `Sources/SwiftFreeApp/SwiftFreeApp.swift`.
 - `AppDelegate` owns the single `MemoryViewModel` and the `StatusBarController`.
 - The app delegate starts monitoring at launch; no view controls the timer lifecycle.
-- `MemoryViewModel` is `@MainActor` and publishes `info`, `interval`, `isLocked`, `lastUpdated`, plus the process snapshot (`processes`, `processGroup`, `processUseRSS`, `processPrecise`, `processesUpdated`, `isCollectingProcesses`).
+- `MemoryViewModel` is `@MainActor` and publishes `info`, `interval`, `isLocked`, `lastUpdated`, plus the process snapshot (`processes`, `processGroup`, `processUseRSS`, `processPrecise`, `processLimit`, `processesUpdated`, `isCollectingProcesses`).
 - `startMonitoring()` refreshes immediately and schedules a repeating `Timer`.
 - `setLocked(_:)` invalidates or restarts the timer; `refresh()` still works while locked.
 - `updateInterval(_:)` changes the interval and restarts the timer when monitoring and unlocked.
@@ -181,18 +181,19 @@ Implementation notes:
 - `updateProcessGroup(_:)` changes `auto`/`cmd`/`none` and triggers a fresh process collection.
 - `updateProcessUseRSS(_:)` switches between `phys_footprint` and RSS and triggers a fresh collection; the choice is read from `settings.processUseRSS` when the page opens.
 - `updateProcessPrecise(_:)` switches footprint deduplication and triggers a fresh collection; the choice is read from `settings.processPrecise`. Timer refreshes skip a new process collection while one is already running.
+- `updateProcessLimit(_:)` clamps the requested row count to `1...200` and triggers a fresh collection; the value is read from `settings.processTopCount`.
 - `StatusBarController` builds an `NSStatusItem` with a usage title and an `NSMenu` containing the folded interval submenu, lock, refresh, Settings, About, Restart, and Quit actions.
 - Restart uses `NSWorkspace.OpenConfiguration.createsNewApplicationInstance` and terminates the current process after the new instance launches.
 - The Settings action selector is named `showPreferences`; macOS 26 otherwise attaches a gear image to a selector named `openSettings`.
 - The window toolbar also exposes the interval as a compact timer menu, so it remains reachable when the status item is hidden.
-- `AppSettings` persists `theme`, `language`, `menuBarEnabled`, `processUseRSS`, and `processPrecise` in `UserDefaults` under `settings.*` keys.
+- `AppSettings` persists `theme`, `language`, `menuBarEnabled`, `processUseRSS`, `processPrecise`, and `processTopCount` in `UserDefaults` under `settings.*` keys.
 - `AppDelegate` applies the theme with `NSApp.appearance`, creates or removes the status item as `menuBarEnabled` changes, and returns `!menuBarEnabled` from `applicationShouldTerminateAfterLastWindowClosed`.
 - Localization is a lightweight runtime layer: `AppSettings.text(_:zh:)` and `intervalTitle(_:)` select English or Chinese without `.strings` resources.
-- `SettingsView` uses a grouped `Form`; `AppCommands` replaces the standard About, Settings, and Quit entries and opens the corresponding `Window` scenes.
+- `SettingsView` uses a grouped `Form` with Appearance, Interface, Processes (top-row stepper), and Menu Bar sections; `AppCommands` replaces the standard About, Settings, and Quit entries and opens the corresponding `Window` scenes.
 - `AppCommands` does not observe settings changes, so `AppDelegate.updateAppMenuTitles()` rewrites the About/Settings/Quit titles when the language changes.
 - The app imports `SwiftFreeCore` and uses the same formulas as the CLI.
 - The UI is a `NavigationSplitView` with a sidebar and a detail `ScrollView` containing the overview, processes, physical, and compression sections.
-- The Processes page renders a top-10 table with a segmented app/command/process grouping control; the vm_stat page adds compressor, reclaim, cumulative-I/O, event, and object-cache tables.
+- The Processes page renders a configurable top-N table with a segmented app/command/process grouping control; the vm_stat page adds compressor, reclaim, cumulative-I/O, event, and object-cache tables.
 - The sidebar keeps the native translucent material; the detail pane uses an opaque `controlBackgroundColor` background.
 
 ## 7. Implementation comparison

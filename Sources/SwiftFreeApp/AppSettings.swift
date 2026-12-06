@@ -46,6 +46,11 @@ final class AppSettings: ObservableObject {
         didSet { defaults.set(processPrecise, forKey: Keys.processPrecise) }
     }
 
+    /// Number of rows shown on the Processes page.
+    @Published var processTopCount: Int {
+        didSet { defaults.set(processTopCount, forKey: Keys.processTopCount) }
+    }
+
     private let defaults: UserDefaults
 
     private enum Keys {
@@ -54,6 +59,7 @@ final class AppSettings: ObservableObject {
         static let menuBarEnabled = "settings.menuBarEnabled"
         static let processUseRSS = "settings.processUseRSS"
         static let processPrecise = "settings.processPrecise"
+        static let processTopCount = "settings.processTopCount"
     }
 
     init(defaults: UserDefaults = .standard) {
@@ -63,6 +69,7 @@ final class AppSettings: ObservableObject {
         menuBarEnabled = defaults.object(forKey: Keys.menuBarEnabled) as? Bool ?? true
         processUseRSS = defaults.object(forKey: Keys.processUseRSS) as? Bool ?? false
         processPrecise = defaults.object(forKey: Keys.processPrecise) as? Bool ?? false
+        processTopCount = min(max(defaults.object(forKey: Keys.processTopCount) as? Int ?? 15, 1), 200)
     }
 
     /// The language used for in-app text, with `system` resolved from the

@@ -297,8 +297,8 @@ struct ContentView: View {
                             .foregroundStyle(.secondary)
                             .help(
                                 settings.text(
-                                    "Shows the top 10 processes by phys_footprint, Activity Monitor's memory size. It includes compressed and swapped dirty pages, so it can be much larger than RSS. Helper processes inside the same app are merged.",
-                                    zh: "按物理占用（phys_footprint）列出前 10 个进程；这是“活动监视器”使用的内存口径，包含已压缩和已换出的脏页，因此可能远高于 RSS。同一应用的辅助进程会合并显示。"
+                                    "Shows the top \(vm.processLimit) processes by phys_footprint, Activity Monitor's memory size. It includes compressed and swapped dirty pages, so it can be much larger than RSS. Helper processes inside the same app are merged.",
+                                    zh: "按物理占用（phys_footprint）列出前 \(vm.processLimit) 个进程；这是“活动监视器”使用的内存口径，包含已压缩和已换出的脏页，因此可能远高于 RSS。同一应用的辅助进程会合并显示。"
                                 )
                             )
                         Spacer()
@@ -380,7 +380,11 @@ struct ContentView: View {
         .onAppear {
             vm.updateProcessUseRSS(settings.processUseRSS)
             vm.updateProcessPrecise(settings.processPrecise)
+            vm.updateProcessLimit(settings.processTopCount)
             vm.setProcessCollection(true)
+        }
+        .onChange(of: settings.processTopCount) { _, newValue in
+            vm.updateProcessLimit(newValue)
         }
         .onDisappear { vm.setProcessCollection(false) }
     }

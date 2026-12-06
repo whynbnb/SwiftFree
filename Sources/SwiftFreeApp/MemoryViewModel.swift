@@ -19,6 +19,7 @@ final class MemoryViewModel: ObservableObject {
     @Published private(set) var processGroup: ProcessGrouping = .auto
     @Published private(set) var processUseRSS = false
     @Published private(set) var processPrecise = false
+    @Published private(set) var processLimit = 15
     @Published private(set) var processesUpdated: Date?
     @Published private(set) var isCollectingProcesses = false
 
@@ -90,6 +91,15 @@ final class MemoryViewModel: ObservableObject {
         }
     }
 
+    func updateProcessLimit(_ limit: Int) {
+        let clamped = min(max(limit, 1), 200)
+        guard clamped != processLimit else { return }
+        processLimit = clamped
+        if processCollectionEnabled {
+            refreshProcesses(force: true)
+        }
+    }
+
     private func refreshProcesses(force: Bool = false) {
         guard processCollectionEnabled else { return }
         if isCollectingProcesses && !force { return }
@@ -100,11 +110,12 @@ final class MemoryViewModel: ObservableObject {
         let grouping = processGroup
         let useRSS = processUseRSS
         let precise = processPrecise
+        let top = processLimit
         isCollectingProcesses = true
 
         processCollectionTask = Task.detached(priority: .utility) { [weak self] in
             let snapshot = ProcessCollector.collect(
-                top: 10,
+                top: top,
                 grouping: grouping,
                 useRSS: useRSS,
                 precise: precise
