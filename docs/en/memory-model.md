@@ -1,0 +1,175 @@
+# Memory Model
+
+This document explains every number SwiftFree reports, where it comes from, and how the derived metrics are calculated.
+
+All internal arithmetic is performed in **kilobytes (KB)**. The terminal table formats values as `Ki`/`Mi`/`Gi`/`Ti` using binary units (`1024`), while CSV/TSV output stays in raw KB.
+
+## 1. Data sources
+
+### Swift CLI and SwiftUI app
+
+The Swift implementations collect data with two native APIs:
+
+- `host_statistics64(..., HOST_VM_INFO64, ...)` for page counters.
+- `sysctlbyname(...)` for memory size and swap information.
+
+### Shell
+
+The shell implementation collects the same information from command output:
+
+- `sysctl -n hw.pagesize`
+- `sysctl -n hw.memsize`
+- `sysctl -n hw.memsize_usable`
+- `sysctl vm.swapusage`
+- `vm_stat`
+
+It parses the English labels emitted by `vm_stat`.
+
+## 2. Raw counters
+
+| Field | Swift source | Shell source | Meaning |
+|---|---|---|---|
+| `pageSize` | `vm_kernel_page_size` | `hw.pagesize` | Kernel page size in bytes |
+| `totalBytes` | `physicalMemory` | `hw.memsize` | Installed physical memory |
+| `usableBytes` | `hw.memsize_usable` | `hw.memsize_usable` | Memory usable by the OS; `0` if unavailable |
+| `free` | `free_count` | `Pages free` | Completely free pages |
+| `active` | `active_count` | `Pages active` | Pages currently active |
+| `inactive` | `inactive_count` | `Pages inactive` | Pages currently inactive |
+| `wired` | `wire_count` | `Pages wired down` | Wired, non-pageable pages |
+| `speculative` | `speculative_count` | `Pages speculative` | Speculatively read pages |
+| `throttled` | `throttled_count` | `Pages throttled` | Throttled pages |
+| `purgeable` | `purgeable_count` | `Pages purgeable` | Pages the system may purge |
+| `fileBacked` | `external_page_count` | `File-backed pages` | File-backed pages (file cache) |
+| `anonymous` | `internal_page_count` | `Anonymous pages` | Anonymous application memory |
+| `compressorStored` | `total_uncompressed_pages_in_compressor` | `Pages stored in compressor` | Original uncompressed size of compressed data |
+| `compressorOccupied` | `compressor_page_count` | `Pages occupied by compressor` | Physical pages used by the compressor |
+| `swapTotal` | `xsw_usage.xsu_total` | `vm.swapusage` `total` | Total swap |
+| `swapUsed` | `xsw_usage.xsu_used` | `vm.swapusage` `used` | Used swap |
+| `swapFree` | `xsw_usage.xsu_avail` | `vm.swapusage` `free` | Available swap |
+
+## 3. Derived metrics
+
+Let `pageKB = pageSize / 1024`.
+
+```text
+totalKB        = totalBytes / 1024
+hardwareKB     = (usableBytes > 0 && totalBytes > usableBytes)
+                 ? (totalBytes - usableBytes) / 1024
+                 : 0
+
+freeKB         = free        × pageKB
+activeKB       = active      × pageKB
+inactiveKB     = inactive    × pageKB
+wiredKB        = wired       × pageKB
+speculativeKB  = speculative × pageKB
+throttledKB    = throttled   × pageKB
+purgeableKB    = purgeable   × pageKB
+fileBackedKB   = fileBacked  × pageKB
+anonymousKB    = anonymous   × pageKB
+compStoredKB   = compressorStored   × pageKB
+compOccupiedKB = compressorOccupied × pageKB
+
+kernelKB       = wiredKB
+compressedKB   = compOccupiedKB
+appKB          = anonymousKB - purgeableKB
+cacheKB        = fileBackedKB
+availableKB    = freeKB + throttledKB
+reusableKB     = purgeableKB + cacheKB + availableKB
+usedKB         = totalKB - reusableKB
+
+compSavedKB    = max(compStoredKB - compOccupiedKB, 0)
+compRatio      = compStoredKB > 0
+                 ? floor(compOccupiedKB × 100 / compStoredKB)
+                 : 0
+
+usedPercent    = usedKB / totalKB × 100
+swapUsedPercent = swapUsedKB / swapTotalKB × 100   (app only)
+```
+
+### What each metric means
+
+| Metric | Meaning |
+|---|---|
+| `hardware` | Memory reserved by firmware/hardware and not usable by the OS |
+| `wired` / `kernel` | Memory locked by the kernel or drivers; cannot be paged out |
+| `compressed` | Physical memory currently occupied by the compressor |
+| `app` | Anonymous application memory after subtracting purgeable pages |
+| `purgeable` | Memory the system may reclaim under pressure |
+| `cache` | File-backed pages, generally reclaimable |
+| `available` | `free + throttled` pages |
+| `reusable` | `purgeable + cache + available` — the headline "can be reclaimed" value |
+| `used` | `total - reusable` — the headline "not easily reclaimable" value |
+| `compress saved` | Original compressed size minus physical compressor usage |
+| `compression ratio` | Physical compressor usage as a percentage of original size; lower is better |
+
+## 4. Two useful identities
+
+On macOS, the following relationships are used by the upstream implementation and explain why the model works:
+
+```text
+total = hardware + wired + active + inactive + speculative
+        + throttled + free + compressorOccupied
+
+active + inactive + speculative = fileBacked + anonymous
+```
+
+Therefore:
+
+```text
+used     = hardware + wired + compressed + app
+reusable = purgeable + cache + available
+total    = used + reusable
+```
+
+This is why `used` and `reusable` are not simply `total - free`: they reclassify cache and purgeable memory as reusable, while keeping hardware, wired, compressor, and anonymous application memory as used.
+
+## 5. How to read the layers
+
+The table deliberately shows two perspectives:
+
+### Overview
+
+- `Mem: total / used / reusable`
+- `Swap: total / used / free`
+
+Use `reusable` to answer “how much memory can macOS realistically give back?” A low `free` value is normal on macOS because the system fills spare memory with file cache.
+
+### Detail (logic layer)
+
+- Non-reclaimable side: `hardware`, `wired`, `compressed`, `app`
+- Reclaimable side: `purgeable`, `cache`, `available`
+
+`app` is anonymous memory minus purgeable pages, avoiding double counting. `available` is intentionally `free + throttled`, not `free + speculative`; this matches the upstream `x free` behavior.
+
+### vm_stat (physical layer)
+
+Raw counters: `hardware`, `wired`, `compressed`, `active`, `inactive`, `spec`, `free`, `throt`.
+
+These are the kernel's own categories. They are useful for understanding where the logic layer comes from, not as a second independent memory total.
+
+### Compression
+
+- `compressed`: physical memory used by the compressor
+- `original`: uncompressed size of the data held in the compressor
+- `ratio`: compressed ÷ original
+- `saved`: original − compressed
+
+A ratio of `53%` means the compressor uses 53% of the original size and saves about 47%.
+
+## 6. Caveats and edge cases
+
+- **Page size varies.** Apple Silicon typically uses 16 KiB pages; Intel Macs may use 4 KiB. SwiftFree always uses the kernel-reported page size instead of assuming 4 KiB.
+- **`hw.memsize_usable` may be absent.** On systems without it, `hardware` becomes `0`. The logic layer then cannot account for reserved memory, so the identity above may not balance exactly.
+- **Snapshots are not atomic.** Sysctl and Mach/vm_stat values are read at slightly different moments. Small differences between runs are expected.
+- **Counters are kernel categories, not a strict application-level partition.** For example, purgeable pages are a subset of anonymous/file-backed memory rather than a separate pool.
+- **`appKB` uses unsigned subtraction in Swift.** If a snapshot ever reported `purgeable > anonymous`, the subtraction would trap. In practice this does not occur, but it is a robustness edge case.
+- **Speculative pages are not part of `available`.** They appear in the physical layer, and depending on whether they are file-backed or anonymous they contribute to `cache` or `app`.
+- **The shell parser depends on English `vm_stat` labels.** It is intended for standard macOS output, not localized or reformatted text.
+- **CSV/TSV omit `total` and `hardware`.** Consumers that need percentages must obtain the total separately or derive it from the machine.
+
+## 7. Units
+
+- Internal model: **KB** using binary units (`1 KB = 1024 bytes`).
+- Human output: `Ki`, `Mi`, `Gi`, `Ti` with one decimal place except `Ki`.
+- CSV/TSV: integer KB values.
+- Swap: reported in KB by the model; the shell converts the `sysctl` unit suffix (`K/M/G/T`) to KB.

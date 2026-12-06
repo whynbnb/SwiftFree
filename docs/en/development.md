@@ -1,0 +1,246 @@
+# Development
+
+This guide covers building, implementation details, verification, and troubleshooting.
+
+## 1. Requirements
+
+| Tool | Needed for |
+|---|---|
+| macOS | All implementations |
+| `/bin/sh`, `sysctl`, `vm_stat`, `awk`, `sed`, `grep`, `tr`, `bc` | Shell version |
+| Swift 5.9+ / Xcode command line tools | CLI and app |
+| `iconutil` | Regenerating the app icon |
+
+Platform minimums:
+
+- Shell: any current macOS with the standard command-line tools.
+- Swift CLI: macOS 13.
+- Swift app: macOS 14.
+
+There are no third-party Swift packages.
+
+## 2. Build and run
+
+### Shell
+
+```sh
+chmod +x shell/free.sh
+./shell/free.sh
+```
+
+### Swift CLI
+
+```sh
+cd swift-cli
+swift build -c release
+.build/release/SwiftFreeCli
+```
+
+### SwiftUI app
+
+```sh
+cd swift-app
+swift build
+.build/debug/SwiftFree
+```
+
+### App bundle
+
+```sh
+cd swift-app
+./scripts/build-app.sh
+open SwiftFree.app
+```
+
+### App icon
+
+```sh
+swift swift-app/scripts/generate-icon.swift
+```
+
+The icon is optional for running the binary, but required if you want an icon in the bundled `.app`.
+
+## 3. Repository hygiene
+
+`.gitignore` excludes:
+
+- `.build/`
+- `.swiftpm/`
+- `*.o`, `*.d`
+- `DerivedData/`
+- `.DS_Store`
+- `AppIcon.icns`
+- `AppIcon.iconset/`
+- `*.app/`
+
+The checked-in source is therefore only the scripts, Swift sources, package manifests, and documentation. The `sample/` directory is a local reference copy from upstream and is currently untracked.
+
+## 4. Shell implementation
+
+Key flow in `shell/free.sh`:
+
+```text
+parse args
+  → setup_colors
+  → loop
+      → collect_memory
+          → sysctl page size / total / usable
+          → vm_stat page counters
+          → swap fields
+          → derived metrics
+      → print_table / print_csv / print_tsv
+      → sleep if repeating
+```
+
+Implementation notes:
+
+- `set -e` makes failures in core commands fatal.
+- `parse_pages` uses `grep`, `awk '{print $NF}'`, and `tr -d '.'` to extract the last numeric token from `vm_stat` lines.
+- The swap parser extracts `total = ...`, `used = ...`, and `free = ...` with a regular expression and converts `K/M/G/T` to KB.
+- Human-readable formatting uses `bc -l` for division.
+- Color is enabled only when stdout is a TTY and `NO_COLOR` is empty.
+- Table output is printed in full on every iteration; CSV/TSV headers are printed only on the first iteration.
+- The parser expects English `vm_stat` labels.
+
+## 5. Swift CLI implementation
+
+| File | Responsibility |
+|---|---|
+| `main.swift` | Parse arguments, run the repeat loop, dispatch to formatter |
+| `MemoryInfo.swift` | Call `host_statistics64` and `sysctlbyname`, expose derived metrics |
+| `Formatter.swift` | Render table, CSV, and TSV |
+
+Implementation notes:
+
+- Page counters come from `vm_statistics64_data_t`.
+- `pageSize` comes from `vm_kernel_page_size`.
+- Total memory comes from `ProcessInfo.processInfo.physicalMemory`.
+- `hw.memsize_usable` and `vm.swapusage` are read with `sysctlbyname`.
+- A failed `host_statistics64` call triggers `fatalError`.
+- Color is based only on `isatty(STDOUT_FILENO)`.
+- `Thread.sleep(forTimeInterval:)` drives repeat mode.
+- CSV/TSV use integer KB values and print the header once.
+
+## 6. SwiftUI app implementation
+
+- `FreeApp` is the `@main` entry point.
+- `ContentView` owns a `@StateObject MemoryViewModel`.
+- `MemoryViewModel` is `@MainActor` and publishes `info` and `interval`.
+- `startMonitoring()` refreshes immediately and schedules a repeating `Timer`.
+- `stopMonitoring()` invalidates the timer.
+- `updateInterval(_:)` changes the interval and restarts the timer when active.
+- The view uses `onAppear`/`onDisappear` to start and stop monitoring.
+- The app uses the same formulas as the CLI, plus `usedPercent` and `swapUsedPercent`.
+- The UI is a `ScrollView` with separate overview, detail, physical, compression, and control sections.
+
+## 7. Implementation comparison
+
+| Area | Shell | Swift CLI | SwiftUI app |
+|---|---|---|---|
+| Acquisition | Text parsing | Mach + sysctl | Mach + sysctl |
+| Model location | Functions inside `free.sh` | `MemoryInfo.swift` | `MemoryInfo.swift` |
+| Shared code | None | None | None |
+| Human formatting | `bc` | Swift `String(format:)` | Swift `String(format:)` |
+| CSV/TSV | Yes | Yes | No |
+| Repeat mechanism | `sleep` loop | `Thread.sleep` loop | `Timer` |
+| Color control | TTY + `NO_COLOR` | TTY only | SwiftUI colors |
+| Acquisition failure handling | Non-zero exit / failed parse | `fatalError` | `fatalError` |
+
+The duplication is intentional for standalone artifacts. A future refactor could extract a shared Swift package and a shell-equivalent spec, but the project currently favors simplicity.
+
+## 8. Manual verification
+
+There are no automated tests or CI configuration. A basic parity check:
+
+```sh
+./shell/free.sh --csv --no-header
+(cd swift-cli && swift build -c release >/dev/null)
+swift-cli/.build/release/SwiftFreeCli --csv --no-header
+```
+
+Compare the 21 fields. Small differences are expected because the two snapshots are taken at different times and because the shell and Swift paths sample via different APIs.
+
+Also verify:
+
+- `--tsv` produces tab-separated output.
+- `-c 3` produces exactly three rows.
+- `-c` without `-s` uses a one-second interval.
+- The header appears only once in repeated CSV/TSV mode.
+- `NO_COLOR=1` disables shell colors.
+- Piping the Swift CLI disables colors.
+
+## 9. Troubleshooting
+
+### `free.sh: Permission denied`
+
+```sh
+chmod +x shell/free.sh
+```
+
+### Shell output contains no colors
+
+Colors are disabled when stdout is not a TTY or when `NO_COLOR` is set. Test in a terminal or unset `NO_COLOR`.
+
+### Swift CLI still has colors when redirected
+
+It should not; color depends on `isatty`. If you need to force plain output, redirect stdout to a file or pipe. Unlike the shell version, `NO_COLOR` is not read.
+
+### `hardware` is 0
+
+`hw.memsize_usable` is unavailable on that machine. This is a supported fallback, not an error.
+
+### Swap values are 0
+
+The machine may have no swap configured or no swap in use. `vm.swapusage` can also fail to populate values in unusual environments.
+
+### `host_statistics64 failed`
+
+The Mach call returned an error. This is rare on normal macOS systems. The CLI and app terminate rather than continuing with partial data.
+
+### App build fails on an older macOS
+
+The app requires macOS 14. Either upgrade the OS or lower the platform and replace the two-parameter `onChange(of:)` usage with an older-compatible form.
+
+### `SwiftFree.app` will not open
+
+The bundle is unsigned. For local use, remove the quarantine attribute if needed:
+
+```sh
+xattr -dr com.apple.quarantine SwiftFree.app
+```
+
+For distribution, sign and notarize the app.
+
+### The app has no icon
+
+`AppIcon.icns` is generated separately:
+
+```sh
+swift swift-app/scripts/generate-icon.swift
+```
+
+Then rebuild the bundle.
+
+### CSV consumers need total memory
+
+The CSV schema intentionally omits `total` and `hardware`. Obtain total separately, for example with `sysctl -n hw.memsize`, or compute percentages in the consumer.
+
+## 10. Known limitations and polish backlog
+
+- `NO_COLOR` parity between shell and Swift CLI.
+- Naming leftovers: `Usage: FreeCLI`, `CFBundleName`/`CFBundleDisplayName` = `Free`, bundle ID `com.swift-free.FreeApp`.
+- Potential `UInt64` underflow in `appKB = anonymousKB - purgeableKB`.
+- No automated tests, CI, linting, or formatting configuration.
+- No historical data, charting, or export in the app.
+- No code signing or notarization in the bundle script.
+- Shell parser depends on English labels and `bc`.
+- No shared core library; metric formulas are duplicated across implementations.
+- No versioning or release automation.
+
+## 11. Origin and license
+
+The project is extracted from the `x free` module in [`x-cmd/x-cmd`](https://github.com/x-cmd/x-cmd), then reimplemented as standalone tools. The local `sample/free/` directory contains a reference copy of the upstream module.
+
+The repository root is licensed under the **MIT License**; see [LICENSE](../../LICENSE). Note that `sample/free/latest` carries an **AGPLv3** notice from upstream. If you redistribute the sample or derive from it, review the applicable license terms separately.
+
+SwiftFree itself was vibe-coded with DeepSeek V4.1 Flash / OpenCode.

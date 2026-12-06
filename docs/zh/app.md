@@ -1,0 +1,169 @@
+# SwiftUI 应用
+
+SwiftUI 应用 `SwiftFree` 使用与 CLI 相同的指标模型，提供实时内存仪表盘。
+
+## 1. 环境要求
+
+- macOS 14 或更高版本
+- Swift 5.9+ / Xcode Command Line Tools
+- 无第三方依赖
+
+macOS 14 的要求来自应用使用的双参数 `onChange(of:)` API 和 `Package.swift` 中的平台声明。
+
+## 2. 从源码运行
+
+```sh
+cd swift-app
+swift build
+.build/debug/SwiftFree
+```
+
+## 3. 构建 App 包
+
+```sh
+cd swift-app
+./scripts/build-app.sh
+open SwiftFree.app
+```
+
+脚本会：
+
+1. 执行 `swift build -c release`。
+2. 删除已有的 `SwiftFree.app`。
+3. 创建 `Contents/MacOS` 和 `Contents/Resources`。
+4. 把 release 二进制复制为 `Contents/MacOS/SwiftFree`。
+5. 如果存在 `AppIcon.icns`，一并复制。
+6. 写入 `Contents/Info.plist`。
+
+该包没有代码签名或公证，适合本地使用；对外分发可能需要签名并通过 Gatekeeper 检查。
+
+## 4. 源码结构
+
+| 文件 | 职责 |
+|---|---|
+| `Sources/SwiftFreeApp/FreeApp.swift` | `@main` 入口与 `WindowGroup` |
+| `Sources/SwiftFreeApp/ContentView.swift` | 仪表盘分区、控件、布局 |
+| `Sources/SwiftFreeApp/MemoryViewModel.swift` | 定时刷新与发布状态 |
+| `Sources/SwiftFreeApp/MemoryInfo.swift` | Mach/sysctl 采集与派生指标 |
+
+App 复制了一份 `MemoryInfo` 模型，而不是从 CLI target 导入，以保持两个产物相互独立。
+
+## 5. 刷新生命周期
+
+```text
+ContentView.onAppear
+    → MemoryViewModel.startMonitoring()
+        → 立即 refresh()
+        → Timer.scheduledTimer(按 interval 重复)
+            → 在主 actor 上 refresh()
+
+ContentView.onDisappear
+    → MemoryViewModel.stopMonitoring()
+        → timer.invalidate()
+```
+
+细节：
+
+- 默认刷新间隔为 **2 秒**。
+- 选择器提供 **1、2、5、10 秒**。
+- 修改间隔会通过 `updateInterval(_:)` 重启 Timer。
+- “Refresh Now” 直接调用 `refresh()`。
+- 所选间隔不会跨启动保存。
+- `MemoryViewModel` 标记为 `@MainActor`，采集在主 actor 上执行。
+
+## 6. 界面结构
+
+窗口是一个纵向 `ScrollView`，最小尺寸 `600 × 500`，窗口大小随内容调整。
+
+### Memory Overview
+
+- 三张概览卡片：`Total`、`Used`、`Reusable`。
+- 基于 `usedPercent` 的使用率进度条。
+- 三张 Swap 卡片：`Swap Total`、`Swap Used`、`Swap Free`。
+
+### Detail（逻辑层）
+
+网格显示：
+
+```text
+hardware  wired  compressed  app  purgeable  cache  available
+```
+
+不可回收项使用红色系，可回收项使用绿色。
+
+### vm_stat（物理层）
+
+网格显示：
+
+```text
+hardware  wired  compressed  active  inactive  spec  free  throt
+```
+
+### Memory Compression
+
+网格显示：
+
+```text
+compressed  original  ratio  saved
+```
+
+### 控件
+
+- 分段式间隔选择器：1s / 2s / 5s / 10s。
+- “Refresh Now” 按钮。
+
+## 7. 颜色规则
+
+| 元素 | 规则 |
+|---|---|
+| Used 卡片与进度条 | ≤ 50% 绿色，50–80% 黄色，> 80% 红色 |
+| Swap Used 卡片 | Swap 使用率超过 50% 时红色，否则次要色 |
+| 可回收项 | 绿色 |
+| 不可回收项 | 红色或暗红色 |
+| 物理层数值 | 次要色，free/throttled 为绿色 |
+
+这些阈值只影响展示，不改变底层指标。
+
+## 8. Bundle 元数据
+
+生成的 `Info.plist` 包含：
+
+| Key | 值 |
+|---|---|
+| `CFBundleExecutable` | `SwiftFree` |
+| `CFBundleIdentifier` | `com.swift-free.FreeApp` |
+| `CFBundleName` | `Free` |
+| `CFBundleDisplayName` | `Free` |
+| `CFBundleShortVersionString` | `1.0.0` |
+| `CFBundleVersion` | `1` |
+| `LSMinimumSystemVersion` | `14.0` |
+| `NSPrincipalClass` | `NSApplication` |
+
+可执行文件和 package 名为 `SwiftFree`，但显示名和 Bundle ID 仍保留旧的 `Free` 命名。功能上无害，但属于后续版本可以清理的命名不一致。
+
+## 9. 图标生成
+
+```sh
+swift swift-app/scripts/generate-icon.swift
+```
+
+脚本会：
+
+1. 绘制圆角矩形渐变背景。
+2. 用白色绘制 SF Symbol `memorychip.fill`。
+3. 生成从 16×16 到 1024×1024 的全部标准尺寸。
+4. 调用 `/usr/bin/iconutil` 生成 `AppIcon.icns`。
+5. 成功后删除中间 iconset 目录。
+
+`AppIcon.icns` 已被 git 忽略，因此每次检出后需要自行生成或提供图标才能打包。
+
+## 10. 当前限制
+
+- 没有历史记录、图表或数据导出。
+- 没有菜单栏常驻或通知。
+- 不保存设置。
+- App 内没有 CSV/TSV 导出。
+- `MemoryInfo.collect()` 在 `host_statistics64` 失败时调用 `fatalError`，没有应用内恢复路径。
+- 没有测试、沙盒权限、签名或公证配置。
+
+底层指标详见 [内存模型](memory-model.md)；构建排错详见 [开发指南](development.md)。
