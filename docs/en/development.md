@@ -194,8 +194,8 @@ Implementation notes:
 - `SettingsView` uses a grouped `Form` with Appearance, Interface, Display switches, Processes (top-row stepper), and Menu Bar sections; `AppCommands` replaces the standard About, Settings, and Quit entries and opens the corresponding `Window` scenes.
 - `AppCommands` does not observe settings changes, so `AppDelegate.updateAppMenuTitles()` rewrites the About/Settings/Quit titles when the language changes.
 - The app imports `SwiftFreeCore` and uses the same formulas as the CLI.
-- The UI is a `NavigationSplitView` with a sidebar and a detail `ScrollView` containing the overview, processes, physical, and compression sections. The sidebar filters out `vm_stat` when `settings.showVMStat` is off, and the Overview hides the usage bars, pressure card, and vm_stat summary independently.
-- The Processes page renders a configurable top-N table with a segmented app/command/process grouping control; the vm_stat page adds compressor, reclaim, cumulative-I/O, event, and object-cache tables.
+- The UI is a `NavigationSplitView` with a sidebar and a detail `ScrollView` containing the overview, processes, details, physical, and compression sections. The sidebar order is Overview, Processes, Details, then vm_stat, and it filters out `vm_stat` when `settings.showVMStat` is off; the Overview hides the usage bars, pressure card, and vm_stat summary independently.
+- The Processes page renders a configurable top-N table with a segmented app/command/process grouping control; the Details page mirrors `free -e` as one compact set of labelled rows; the vm_stat page adds compressor, reclaim, cumulative-I/O, event, and object-cache tables.
 - The sidebar keeps the native translucent material; the detail pane uses an opaque `controlBackgroundColor` background.
 
 ## 7. Implementation comparison

@@ -194,8 +194,8 @@ swift scripts/generate-icon.swift
 - `SettingsView` 使用分组 `Form`，包含外观、界面、显示开关、进程（行数 Stepper）与菜单栏分区；`AppCommands` 替换系统关于/设置/退出菜单项并打开对应 `Window` 场景。
 - `AppCommands` 不会响应设置变化，因此 `AppDelegate.updateAppMenuTitles()` 在语言切换时直接改写关于/设置/退出标题。
 - App 通过 `import SwiftFreeCore` 使用与 CLI 相同的公式。
-- 界面是 `NavigationSplitView`，左侧为侧边栏，右侧 `ScrollView` 包含概览、进程、物理层、压缩分区。关闭 `settings.showVMStat` 时侧边栏会过滤 `vm_stat`，概览中的进度条、压力卡片和 vm_stat 摘要也各自独立隐藏。
-- “进程”页面用分段控件切换应用/命令/进程分组，渲染可配置的前 N 行；`vm_stat` 页面增加压缩器、回收管线、累计 I/O、事件与对象缓存表格。
+- 界面是 `NavigationSplitView`，左侧为侧边栏，右侧 `ScrollView` 包含概览、进程、详细、物理层、压缩分区。侧边栏顺序为概览、进程、详细、vm_stat；关闭 `settings.showVMStat` 时会过滤 `vm_stat`，概览中的进度条、压力卡片和 vm_stat 摘要也各自独立隐藏。
+- “进程”页面用分段控件切换应用/命令/进程分组，渲染可配置的前 N 行；“详细”页面以紧凑的标签行镜像 `free -e`；`vm_stat` 页面增加压缩器、回收管线、累计 I/O、事件与对象缓存表格。
 - 左侧栏保留系统原生半透明材质；右侧详情使用不透明的 `controlBackgroundColor` 背景。
 
 ## 7. 实现对比

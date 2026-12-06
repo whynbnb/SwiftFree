@@ -102,7 +102,7 @@ Details:
 
 The main window uses a two-column `NavigationSplitView` with a minimum size of `720 × 520` and content-size-based window resizability.
 
-- **Sidebar** — section list with `Overview`, `Processes`, and `vm_stat`; the `vm_stat` entry can be hidden in Settings.
+- **Sidebar** — section list with `Overview`, `Processes`, `Details`, and `vm_stat`; the `vm_stat` entry can be hidden in Settings.
 - **Detail** — a vertical `ScrollView` with the dashboard sections below.
 
 The window uses the standard macOS split-view look: the sidebar has a native translucent material, while the detail pane uses the opaque `controlBackgroundColor`. Summary cards use `.ultraThinMaterial` with a subtle border.
@@ -136,6 +136,22 @@ The `Processes` page shows the top memory consumers (15 by default, adjustable i
 - Columns are rank, `MEM`, share of physical memory, process count, elapsed time, and process name.
 - Hovering a row shows the full command line and the PIDs it represents.
 - Collection only runs while this page is visible, so leaving the page stops `ps` and `proc_pid_rusage` work.
+
+### Details page
+
+The `Details` entry sits directly below `Processes` and shows the same grouped counters as the CLI's `free -e` in one scrolling page:
+
+- **Mem / Swap** — `Total`, `Used`, and `Reusable` cards, followed by `Swap Total`, `Swap Used`, and `Swap Free`.
+- **Detail (logic layer)** — `hardware`, `wired`, `compressed`, `app`, `purgeable`, `cache`, `available`.
+- **vm_stat (physical layer)** — `hardware`, `wired`, `compressed`, `active`, `inactive`, `spec`, `free`, `throt`.
+- **Memory compression** — `compressed`, `original`, `ratio`, `saved`.
+- **Compressor (sysctl)** — `acc-out`, `acc-in`, `acc-ratio`, `decompress`, `pool-limit`.
+- **Disk and swap I/O** — `page-in`, `page-out`, `swap-in`, `swap-out`.
+- **Reclaim pipeline (sysctl)** — `pageable-I`, `reusable`, `cleaned`, `cache-min`, `free-target`, `free-want`.
+- **Miscellaneous counters** — `shared-reg`, `realtime`, `reactiv`, `purged`.
+- **Faults** — `tfault`, `cow`, `zero-fill`, shown as event counts.
+
+The page deliberately omits explanatory captions; hover a value for its tooltip. Byte sizes are current, while compressor, disk, reclaim, reactivation, purge, and fault counters are cumulative since boot.
 
 ### vm_stat summary
 

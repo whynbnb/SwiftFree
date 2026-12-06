@@ -10,6 +10,7 @@ import SwiftFreeCore
 enum AppSection: String, CaseIterable, Identifiable {
     case overview
     case processes
+    case expert
     case vmStat
 
     var id: String { rawValue }
@@ -19,6 +20,7 @@ enum AppSection: String, CaseIterable, Identifiable {
         case .overview: return "Overview"
         case .processes: return "Processes"
         case .vmStat: return "vm_stat"
+        case .expert: return "Details"
         }
     }
 
@@ -27,6 +29,7 @@ enum AppSection: String, CaseIterable, Identifiable {
         case .overview: return "gauge"
         case .processes: return "list.number"
         case .vmStat: return "memorychip"
+        case .expert: return "list.bullet.rectangle"
         }
     }
 }
@@ -152,6 +155,8 @@ struct ContentView: View {
             processesPage
         case .vmStat:
             vmStatPage
+        case .expert:
+            expertPage
         }
     }
 
@@ -942,6 +947,296 @@ struct ContentView: View {
         }
     }
 
+    // MARK: - Details Page
+
+    /// A single-page mirror of the CLI's `free -e` output.
+    ///
+    /// The rows use the same grouping and labels as `shell/free.sh --expert`
+    /// so the GUI and command line can be compared without switching mental
+    /// models.
+    private var expertPage: some View {
+        ScrollView {
+            if let m = vm.info {
+                VStack(alignment: .leading, spacing: 16) {
+                    HStack(alignment: .firstTextBaseline) {
+                        Text(settings.text("Details", zh: "详细"))
+                            .font(.headline)
+                        Spacer()
+                        if !updatedSuffix.isEmpty {
+                            Text(updatedSuffix)
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                        }
+                        if vm.isLocked {
+                            Label(settings.text("Locked", zh: "已锁定"), systemImage: "lock.fill")
+                                .font(.caption)
+                                .foregroundStyle(.orange)
+                        }
+                    }
+
+                    Divider()
+
+                    expertMemorySection(m)
+
+                    Divider()
+
+                    expertDetailSection(m)
+
+                    Divider()
+
+                    expertVMStatSection(m)
+
+                    Divider()
+
+                    expertCompressionSection(m)
+
+                    Divider()
+
+                    expertCompressorSection(m)
+
+                    Divider()
+
+                    expertDiskSection(m)
+
+                    Divider()
+
+                    expertPageQueueSection(m)
+
+                    Divider()
+
+                    expertMiscSection(m)
+
+                    Divider()
+
+                    expertFaultsSection(m)
+                }
+                .padding()
+            } else {
+                ProgressView(settings.text("Collecting...", zh: "正在采集…"))
+            }
+        }
+    }
+
+    private func expertMemorySection(_ m: MemoryInfo) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text(settings.text("Mem / Swap", zh: "内存 / Swap"))
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+
+            HStack(spacing: 20) {
+                memCard(settings.text("Total", zh: "总量"), m.totalKB, color: .primary)
+                memCard(settings.text("Used", zh: "已用"), m.usedKB, color: usageColor(m.usedPercent))
+                memCard(settings.text("Reusable", zh: "可回收"), m.reusableKB, color: .green)
+            }
+
+            HStack(spacing: 20) {
+                memCard(settings.text("Swap Total", zh: "Swap 总量"), m.swapTotalKB, color: .primary)
+                memCard(
+                    settings.text("Swap Used", zh: "Swap 已用"),
+                    m.swapUsedKB,
+                    color: usageColor(m.swapUsedPercent)
+                )
+                memCard(settings.text("Swap Free", zh: "Swap 可用"), m.swapFreeKB, color: .green)
+            }
+        }
+    }
+
+    private func expertDetailSection(_ m: MemoryInfo) -> some View {
+        expertRowTable(
+            title: settings.text("Detail (logic layer)", zh: "Detail（逻辑层）"),
+            label: "Detail:",
+            headers: ["hardware", "wired", "compressed", "app", "purgeable", "cache", "available"],
+            values: [
+                h(m.hardwareKB), h(m.kernelKB), h(m.compressedKB), h(m.appKB),
+                h(m.purgeableKB), h(m.cacheKB), h(m.availableKB),
+            ],
+            colors: [.red.opacity(0.6), .red, .red, .red, .green, .green, .green],
+            helps: [
+                settings.text("Hardware reserved: hw.memsize − hw.memsize_usable.", zh: "硬件保留：hw.memsize − hw.memsize_usable。"),
+                settings.text("Wired kernel pages that cannot be swapped or compressed.", zh: "内核锁定的 wired 页，不可换出或压缩。"),
+                settings.text("Physical memory currently occupied by the compressor.", zh: "压缩器当前占用的物理内存。"),
+                settings.text("Application working set: anonymous − purgeable.", zh: "应用工作集：anonymous − purgeable。"),
+                settings.text("Pages the system can purge under memory pressure.", zh: "内存压力下系统可清除的页。"),
+                settings.text("File-backed cache pages.", zh: "由文件支持的缓存页。"),
+                settings.text("Free plus throttled pages.", zh: "free 与 throt 页之和。"),
+            ]
+        )
+    }
+
+    private func expertVMStatSection(_ m: MemoryInfo) -> some View {
+        expertRowTable(
+            title: settings.text("vm_stat (physical layer)", zh: "vm_stat（物理层）"),
+            label: "vm_stat",
+            headers: ["hardware", "wired", "compressed", "active", "inactive", "spec", "free", "throt"],
+            values: [
+                h(m.hardwareKB), h(m.wiredKB), h(m.compOccupiedKB), h(m.activeKB),
+                h(m.inactiveKB), h(m.speculativeKB), h(m.freeKB), h(m.throttledKB),
+            ],
+            colors: [.secondary, .secondary, .secondary, .secondary, .secondary, .secondary, .green, .green],
+            helps: [
+                settings.text("Hardware reserved memory.", zh: "硬件保留内存。"),
+                settings.text("Pages locked by the kernel.", zh: "内核锁定的页。"),
+                settings.text("Pages occupied by the compressor.", zh: "压缩器占用的页。"),
+                settings.text("Pages recently used.", zh: "最近被访问的活跃页。"),
+                settings.text("Pages not recently used but still resident.", zh: "近期未访问但仍在内存中的页。"),
+                settings.text("Pages read ahead from disk but not yet used.", zh: "从磁盘预读、尚未使用的页。"),
+                settings.text("Completely free pages.", zh: "完全空闲的页。"),
+                settings.text("Pages whose I/O is throttled.", zh: "I/O 被节流的页。"),
+            ]
+        )
+    }
+
+    private func expertCompressionSection(_ m: MemoryInfo) -> some View {
+        expertRowTable(
+            title: settings.text("Memory compression", zh: "内存压缩"),
+            label: "",
+            headers: ["compressed", "original", "ratio", "saved"],
+            values: [h(m.compOccupiedKB), h(m.compStoredKB), "\(m.compRatio)%", h(m.compSavedKB)],
+            colors: [.secondary, .secondary, .secondary, .green],
+            helps: [
+                settings.text("Physical memory used by the compressor.", zh: "压缩器使用的物理内存。"),
+                settings.text("Original uncompressed size of the data in the compressor.", zh: "压缩器中数据的原始未压缩大小。"),
+                settings.text("Occupied ÷ original. Lower means better compression.", zh: "占用 ÷ 原始大小；越低表示压缩效果越好。"),
+                settings.text("Original minus occupied, i.e. memory saved by compression.", zh: "原始大小减去占用大小，即压缩节省的内存。"),
+            ]
+        )
+    }
+
+    private func expertCompressorSection(_ m: MemoryInfo) -> some View {
+        expertRowTable(
+            title: settings.text("Compressor (sysctl)", zh: "压缩器（sysctl）"),
+            label: "comp:",
+            headers: ["acc-out", "acc-in", "acc-ratio", "decompress", "pool-limit"],
+            values: [
+                h(m.compOutputKB), h(m.compInputKB), "\(m.compAccRatio)%",
+                h(m.decompressedKB), h(m.compPoolKB),
+            ],
+            helps: [
+                settings.text("Compressed bytes produced since boot.", zh: "自启动以来压缩器输出的字节数。"),
+                settings.text("Bytes submitted to the compressor since boot.", zh: "自启动以来提交给压缩器的字节数。"),
+                settings.text("Accumulated output ÷ input. Lower is better.", zh: "累计输出 ÷ 输入；越低越好。"),
+                settings.text("Pages decompressed since boot, shown as bytes.", zh: "自启动以来解压的页数，按字节显示。"),
+                settings.text("Compressor pool size limit.", zh: "压缩器内存池上限。"),
+            ]
+        )
+    }
+
+    private func expertDiskSection(_ m: MemoryInfo) -> some View {
+        expertRowTable(
+            title: settings.text("Disk and swap I/O", zh: "磁盘与 Swap I/O"),
+            label: "disk:",
+            headers: ["page-in", "page-out", "swap-in", "swap-out"],
+            values: [h(m.pageInsKB), h(m.pageOutsKB), h(m.swapInsKB), h(m.swapOutsKB)],
+            helps: [
+                settings.text("Pages read from disk since boot.", zh: "自启动以来从磁盘读入的页。"),
+                settings.text("Pages written to disk since boot.", zh: "自启动以来写入磁盘的页。"),
+                settings.text("Pages swapped in since boot.", zh: "自启动以来换入的页。"),
+                settings.text("Pages swapped out since boot.", zh: "自启动以来换出的页。"),
+            ]
+        )
+    }
+
+    private func expertPageQueueSection(_ m: MemoryInfo) -> some View {
+        expertRowTable(
+            title: settings.text("Reclaim pipeline (sysctl)", zh: "回收管线（sysctl）"),
+            label: "pageq:",
+            headers: ["pageable-I", "reusable", "cleaned", "cache-min", "free-target", "free-want"],
+            values: [
+                h(m.pageableInternalKB), h(m.reusablePagesKB), h(m.cleanedKB),
+                h(m.fileCacheMinKB), h(m.pageFreeTargetKB), "\(m.freeWanted)",
+            ],
+            helps: [
+                settings.text("Pageable internal pages tracked by the VM.", zh: "虚拟内存跟踪的可分页内部页。"),
+                settings.text("Pages currently considered reusable.", zh: "当前被视为可复用的页。"),
+                settings.text("Pages already cleaned for reuse.", zh: "已清理、可供复用的页。"),
+                settings.text("Minimum file-cache watermark.", zh: "文件缓存的最小水位线。"),
+                settings.text("Free-page target maintained by the VM.", zh: "虚拟内存维持的空闲页目标。"),
+                settings.text("Number of free pages currently wanted (a count, not bytes).", zh: "当前需要的空闲页数量（计数，不是字节）。"),
+            ]
+        )
+    }
+
+    private func expertMiscSection(_ m: MemoryInfo) -> some View {
+        expertRowTable(
+            title: settings.text("Miscellaneous counters", zh: "杂项计数器"),
+            label: "misc:",
+            headers: ["shared-reg", "realtime", "reactiv", "purged"],
+            values: [h(m.sharedRegionKB), h(m.realtimeKB), h(m.reactivatedKB), h(m.purgedKB)],
+            helps: [
+                settings.text("Shared-region pages.", zh: "共享区域页。"),
+                settings.text("Realtime pages reserved for time-critical work.", zh: "为实时任务预留的页。"),
+                settings.text("Inactive pages reactivated since boot, shown as bytes.", zh: "自启动以来重新激活的非活跃页，按字节显示。"),
+                settings.text("Pages purged since boot, shown as bytes.", zh: "自启动以来被清除的页，按字节显示。"),
+            ]
+        )
+    }
+
+    private func expertFaultsSection(_ m: MemoryInfo) -> some View {
+        expertRowTable(
+            title: settings.text("Faults (event counts)", zh: "缺页（事件计数）"),
+            label: "faults:",
+            headers: ["tfault", "cow", "zero-fill"],
+            values: [countString(m.faults), countString(m.copyOnWrite), countString(m.zeroFilled)],
+            helps: [
+                settings.text("Address translation faults since boot.", zh: "自启动以来的地址转换错误次数。"),
+                settings.text("Copy-on-write faults since boot.", zh: "自启动以来的写时复制次数。"),
+                settings.text("Pages zero-filled on demand since boot.", zh: "自启动以来按需清零的页数。"),
+            ]
+        )
+    }
+
+    /// A compact `free -e`-style table: a titled header row followed by one
+    /// labelled value row.
+    private func expertRowTable(
+        title: String,
+        label: String,
+        headers: [String],
+        values: [String],
+        colors: [Color] = [],
+        helps: [String] = []
+    ) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text(title)
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+            Grid(alignment: .trailing, horizontalSpacing: 16, verticalSpacing: 4) {
+                GridRow {
+                    Text("")
+                    ForEach(headers.indices, id: \.self) { index in
+                        Text(headers[index])
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
+                }
+                GridRow {
+                    Text(label)
+                        .fontWeight(.medium)
+                        .foregroundStyle(.secondary)
+                        .gridColumnAlignment(.leading)
+                    ForEach(values.indices, id: \.self) { index in
+                        Text(values[index])
+                            .font(.system(.body, design: .monospaced))
+                            .foregroundStyle(colors.indices.contains(index) ? colors[index] : .primary)
+                            .help(helps.indices.contains(index) ? helps[index] : "")
+                    }
+                }
+            }
+        }
+    }
+
+    private func countString(_ value: UInt64) -> String {
+        if value >= 1_073_741_824 {
+            return String(format: "%.1f G", Double(value) / 1_073_741_824)
+        }
+        if value >= 1_048_576 {
+            return String(format: "%.1f M", Double(value) / 1_048_576)
+        }
+        if value >= 1_024 {
+            return String(format: "%.1f K", Double(value) / 1_024)
+        }
+        return "\(value)"
+    }
+
     private func pageTable(_ m: MemoryInfo) -> some View {
         let rows: [(String, UInt64, Bool, String)] = [
             ("free", m.free, true, settings.text("Pages not in use.", zh: "完全空闲的页。")),
@@ -1226,6 +1521,8 @@ struct ContentView: View {
             return settings.text("Processes", zh: "进程")
         case .vmStat:
             return "vm_stat"
+        case .expert:
+            return settings.text("Details", zh: "详细")
         }
     }
 

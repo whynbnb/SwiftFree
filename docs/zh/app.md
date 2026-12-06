@@ -102,7 +102,7 @@ AppDelegate.applicationDidFinishLaunching
 
 主窗口使用左右两栏 `NavigationSplitView`，最小尺寸 `720 × 520`，窗口大小随内容调整。
 
-- **左侧栏**：分区列表，包含 `概览`、`进程` 与 `vm_stat`；`vm_stat` 入口可在设置中隐藏。
+- **左侧栏**：分区列表，包含 `概览`、`进程`、`详细` 与 `vm_stat`；`vm_stat` 入口可在设置中隐藏。
 - **右侧详情**：纵向 `ScrollView`，承载下面的仪表盘分区。
 
 窗口采用标准的 macOS 分栏外观：左侧栏使用系统原生的半透明材质，右侧详情使用不透明的 `controlBackgroundColor`。概览卡片使用 `.ultraThinMaterial` 和细边框。
@@ -136,6 +136,22 @@ hardware  wired  compressed  app  purgeable  cache  available
 - 列包括排名、`MEM`、占物理内存比例、进程数、运行时长和进程名。
 - 悬停某一行可查看完整命令行与对应 PID。
 - 只有该页面可见时才会采集，离开页面即停止 `ps` 与 `proc_pid_rusage`。
+
+### 详细
+
+`详细` 入口紧跟在 `进程` 下方，用单个可滚动页面展示与命令行 `free -e` 相同的分组指标：
+
+- **内存 / Swap** — `Total`、`Used`、`Reusable` 三张卡片，随后是 `Swap Total`、`Swap Used`、`Swap Free`。
+- **Detail（逻辑层）** — `hardware`、`wired`、`compressed`、`app`、`purgeable`、`cache`、`available`。
+- **vm_stat（物理层）** — `hardware`、`wired`、`compressed`、`active`、`inactive`、`spec`、`free`、`throt`。
+- **内存压缩** — `compressed`、`original`、`ratio`、`saved`。
+- **压缩器（sysctl）** — `acc-out`、`acc-in`、`acc-ratio`、`decompress`、`pool-limit`。
+- **磁盘与 Swap I/O** — `page-in`、`page-out`、`swap-in`、`swap-out`。
+- **回收管线（sysctl）** — `pageable-I`、`reusable`、`cleaned`、`cache-min`、`free-target`、`free-want`。
+- **杂项计数器** — `shared-reg`、`realtime`、`reactiv`、`purged`。
+- **缺页** — `tfault`、`cow`、`zero-fill`，按事件计数显示。
+
+页面刻意不显示说明文字；将鼠标悬停在数值上可查看对应提示。字节大小为当前值，压缩器、磁盘、回收、重新激活、清除与缺页计数器为自启动以来的累计值。
 
 ### vm_stat 摘要
 
