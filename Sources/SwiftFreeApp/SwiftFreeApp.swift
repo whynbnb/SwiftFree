@@ -13,6 +13,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var statusBar: StatusBarController?
     private var cancellables: Set<AnyCancellable> = []
 
+    func applicationWillFinishLaunching(_ notification: Notification) {
+        // AppKit tooltips (including SwiftUI `.help`) read this value in
+        // milliseconds. Store it in the app domain so a slower global value
+        // does not override it.
+        UserDefaults.standard.set(500, forKey: "NSInitialToolTipDelay")
+    }
+
     func applicationDidFinishLaunching(_ notification: Notification) {
         applyTheme()
         monitor.startMonitoring()
