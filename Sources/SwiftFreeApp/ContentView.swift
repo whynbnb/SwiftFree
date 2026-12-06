@@ -327,15 +327,23 @@ struct ContentView: View {
 
                     Spacer(minLength: 12)
 
-                    Toggle(isOn: processUseRSSBinding) {
-                        Text(settings.text("Use RSS", zh: "使用 RSS"))
+                    HStack(spacing: 8) {
+                        Text("phys_footprint")
                             .font(.callout)
+                            .foregroundStyle(vm.processUseRSS ? .secondary : .primary)
+
+                        Toggle("", isOn: processUseRSSBinding)
+                            .labelsHidden()
+                            .toggleStyle(.switch)
+
+                        Text("RSS")
+                            .font(.callout)
+                            .foregroundStyle(vm.processUseRSS ? .primary : .secondary)
                     }
-                    .toggleStyle(.switch)
                     .help(
                         settings.text(
-                            "Rank by RSS. RSS counts shared memory once per process and may overstate total memory.",
-                            zh: "按 RSS 排序。RSS 会在每个进程中重复计算共享内存，可能高估总占用。"
+                            "Rank by phys_footprint or RSS. RSS counts shared memory once per process and may overstate total memory.",
+                            zh: "按 phys_footprint 或 RSS 排序。RSS 会在每个进程中重复计算共享内存，可能高估总占用。"
                         )
                     )
                 }

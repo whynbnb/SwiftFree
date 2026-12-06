@@ -125,7 +125,7 @@ hardware  wired  compressed  app  purgeable  cache  available
 
 `进程` 页面显示内存占用前 10 的进程，对应上游 `x free --top`：
 
-- 内存值来自 `proc_pid_rusage` 的 `phys_footprint`，与“活动监视器”使用的指标一致。带记忆的 **使用 RSS** 开关可改用 `ps` 的 RSS 排序。
+- 内存值来自 `proc_pid_rusage` 的 `phys_footprint`，与“活动监视器”使用的指标一致。带记忆的 **phys_footprint / RSS** 开关可改用 `ps` 的 RSS 排序。
 - 标题旁的 info 图标承载物理占用/分组的简短提示，快照更新时间仍直接显示。
 - 默认按 **应用** 分组：同一 `.app` 包内的辅助进程会合并，整个应用只占一行并显示进程数。分段控件还可切换 **命令**（按可执行路径分组）与 **进程**（每个 PID 一行）。
 - 列包括排名、`MEM`、占物理内存比例、进程数、运行时长和进程名。
