@@ -45,7 +45,7 @@ open SwiftFree.app
 3. 创建 `Contents/MacOS` 和 `Contents/Resources`。
 4. 把 release 二进制复制为 `Contents/MacOS/SwiftFree`。
 5. 复制 `Support/Info.plist`。
-6. 如果存在 `AppIcon.icns` 则一并复制，并写入 `PkgInfo`。
+6. 从资源目录生成 `Contents/Resources/AppIcon.icns`，并写入 `PkgInfo`。
 
 该包没有代码签名或公证，适合本地使用；对外分发可能需要签名并通过 Gatekeeper 检查。
 
@@ -143,6 +143,8 @@ compressed  original  ratio  saved
 | Key | 值 |
 |---|---|
 | `CFBundleExecutable` | `SwiftFree` |
+| `CFBundleIconFile` | `AppIcon` |
+| `CFBundleIconName` | `AppIcon` |
 | `CFBundleIdentifier` | `me.whynbnb.SwiftFree` |
 | `CFBundleName` | `SwiftFree` |
 | `CFBundleDisplayName` | `SwiftFree` |
@@ -159,15 +161,18 @@ Bundle ID 由 app target 与 `Support/Info.plist` 共同确定，因此 SwiftPM 
 swift scripts/generate-icon.swift
 ```
 
-脚本会：
+源图为 `Assets/AppIconSource.png`。脚本会：
 
-1. 绘制圆角矩形渐变背景。
-2. 用白色绘制 SF Symbol `memorychip.fill`。
-3. 生成从 16×16 到 1024×1024 的全部标准尺寸。
-4. 调用 `/usr/bin/iconutil` 生成 `AppIcon.icns`。
-5. 成功后删除中间 iconset 目录。
+1. 按 macOS 标准图标网格生成 1024×1024 主图：
+   - 100 px 透明边距
+   - 824×824 圆角方形内容区
+   - 22.5% 圆角半径
+2. 生成从 16×16 到 1024×1024 的全部 Xcode 标准尺寸。
+3. 写入 `Sources/SwiftFreeApp/Resources/Assets.xcassets/AppIcon.appiconset` 及 `Contents.json`。
 
-`AppIcon.icns` 已被 git 忽略，因此每次检出后需要自行生成或提供图标才能打包。
+Xcode 通过 `ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon` 编译该资源目录；SwiftPM 打包脚本 `scripts/build-app.sh` 会把同一套资源转换成 `Contents/Resources/AppIcon.icns`。
+
+资源目录和源图都纳入 git；不再维护根目录下的 `AppIcon.icns` 或临时 iconset。
 
 ## 10. 当前限制
 

@@ -8,6 +8,8 @@
     <string>SwiftFree</string>
     <key>CFBundleIconFile</key>
     <string>AppIcon</string>
+    <key>CFBundleIconName</key>
+    <string>AppIcon</string>
     <key>CFBundleIdentifier</key>
     <string>me.whynbnb.SwiftFree</string>
     <key>CFBundleInfoDictionaryVersion</key>

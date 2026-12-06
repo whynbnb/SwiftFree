@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="Sources/SwiftFreeApp/Resources/Assets.xcassets/AppIcon.appiconset/icon_256x256.png" width="128" alt="SwiftFree App 图标">
+</p>
+
 # SwiftFree
 
 > Vibe Coding而成（DeepSeek V4.1 Flash / OpenCode）

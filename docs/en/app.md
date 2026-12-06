@@ -45,7 +45,7 @@ The script:
 3. Creates `Contents/MacOS` and `Contents/Resources`.
 4. Copies the release binary to `Contents/MacOS/SwiftFree`.
 5. Copies `Support/Info.plist`.
-6. Copies `AppIcon.icns` if present and writes `PkgInfo`.
+6. Generates `Contents/Resources/AppIcon.icns` from the asset catalog and writes `PkgInfo`.
 
 The bundle is not code-signed or notarized. It is intended for local use; distributing it may require signing and a Gatekeeper review.
 
@@ -143,6 +143,8 @@ The generated `Info.plist` contains:
 | Key | Value |
 |---|---|
 | `CFBundleExecutable` | `SwiftFree` |
+| `CFBundleIconFile` | `AppIcon` |
+| `CFBundleIconName` | `AppIcon` |
 | `CFBundleIdentifier` | `me.whynbnb.SwiftFree` |
 | `CFBundleName` | `SwiftFree` |
 | `CFBundleDisplayName` | `SwiftFree` |
@@ -159,15 +161,18 @@ The bundle identifier is owned by the app target and is also written into `Suppo
 swift scripts/generate-icon.swift
 ```
 
-The script:
+The source image is `Assets/AppIconSource.png`. The script:
 
-1. Renders a rounded-rectangle gradient background.
-2. Draws the SF Symbol `memorychip.fill` in white.
-3. Generates all standard iconset sizes from 16×16 to 1024×1024.
-4. Runs `/usr/bin/iconutil` to create `AppIcon.icns`.
-5. Removes the intermediate iconset directory on success.
+1. Builds a 1024×1024 master on the standard macOS icon grid:
+   - 100 px transparent margin
+   - 824×824 rounded-square content area
+   - 22.5% corner radius
+2. Generates every Xcode-required size from 16×16 to 1024×1024.
+3. Writes `Sources/SwiftFreeApp/Resources/Assets.xcassets/AppIcon.appiconset` with `Contents.json`.
 
-`AppIcon.icns` is ignored by git, so each checkout must generate or supply its own icon before bundling.
+Xcode compiles the asset catalog through `ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon`. The SwiftPM bundle script (`scripts/build-app.sh`) converts the same asset catalog into `Contents/Resources/AppIcon.icns`.
+
+The asset catalog and source image are tracked in git. There is no longer a root-level `AppIcon.icns` or generated iconset to maintain.
 
 ## 10. Current limitations
 

@@ -89,7 +89,7 @@ The `SwiftFree` scheme builds the app; `SwiftFreeCLI` builds the command-line to
 swift scripts/generate-icon.swift
 ```
 
-The icon is optional for running the binary, but required if you want an icon in the bundled `.app`.
+The script reads `Assets/AppIconSource.png` and regenerates the Xcode asset catalog at `Sources/SwiftFreeApp/Resources/Assets.xcassets/AppIcon.appiconset`. Xcode compiles the catalog directly; `scripts/build-app.sh` converts it to `Contents/Resources/AppIcon.icns` for the SwiftPM bundle.
 
 ## 3. Repository hygiene
 
@@ -247,13 +247,13 @@ For distribution, sign and notarize the app.
 
 ### The app has no icon
 
-`AppIcon.icns` is generated separately:
+Regenerate the Xcode asset catalog from the source image:
 
 ```sh
 swift scripts/generate-icon.swift
 ```
 
-Then rebuild the bundle.
+Then rebuild the bundle or the Xcode app target.
 
 ### CSV consumers need total memory
 

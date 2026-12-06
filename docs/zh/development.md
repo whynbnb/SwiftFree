@@ -89,7 +89,7 @@ xcodebuild \
 swift scripts/generate-icon.swift
 ```
 
-图标对直接运行二进制不是必需的，但打包 `.app` 并显示图标时需要。
+脚本读取 `Assets/AppIconSource.png`，重新生成 Xcode 资源目录 `Sources/SwiftFreeApp/Resources/Assets.xcassets/AppIcon.appiconset`。Xcode 直接编译该资源目录；`scripts/build-app.sh` 会把它转换成 SwiftPM 所需的 `Contents/Resources/AppIcon.icns`。
 
 ## 3. 仓库与构建产物
 
@@ -247,13 +247,13 @@ xattr -dr com.apple.quarantine SwiftFree.app
 
 ### App 没有图标
 
-`AppIcon.icns` 需要单独生成：
+从源图重新生成 Xcode 资源目录：
 
 ```sh
 swift scripts/generate-icon.swift
 ```
 
-然后重新打包。
+然后重新打包或重新构建 Xcode App target。
 
 ### CSV 消费方需要总内存
 

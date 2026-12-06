@@ -9,6 +9,7 @@
 /* Begin PBXBuildFile section */
 		4285C9B1DB6EFDD265946794 /* Formatter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1F1F0761EFA7A38A9866A100 /* Formatter.swift */; };
 		5BF62EF36F29FCF9C7FD2D54 /* SwiftFreeCore in Frameworks */ = {isa = PBXBuildFile; productRef = F19A802765E9DDAB8FA1ADAA /* SwiftFreeCore */; };
+		9036C043CB7B830FFE521CAC /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 950F1079D7A2B4FDB991E535 /* Assets.xcassets */; };
 		B2A07BD506F69CDED2A11819 /* main.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2A2185B76ECE51B36E317000 /* main.swift */; };
 		B801C361E2B0128954E61F32 /* MemoryViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2F292544CD22E2A170D82F0C /* MemoryViewModel.swift */; };
 		D6326DD5F08F3643AC2B9251 /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BEA91699B7209BD06FD8A017 /* ContentView.swift */; };
@@ -26,11 +27,13 @@
 		49DA65D7529128DAF271A70B /* project.yml */ = {isa = PBXFileReference; lastKnownFileType = text.yaml; path = project.yml; sourceTree = "<group>"; };
 		63934434FA9BA5B70C1E0E57 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
 		871284ADA0F01D1AF63238B2 /* Package.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Package.swift; sourceTree = "<group>"; };
+		950F1079D7A2B4FDB991E535 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		AAD54072934418B75944B1DD /* SwiftFree */ = {isa = PBXFileReference; lastKnownFileType = folder; name = SwiftFree; path = .; sourceTree = SOURCE_ROOT; };
 		BBB9258EAABBF6DBC4567E90 /* generate-icon.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "generate-icon.swift"; sourceTree = "<group>"; };
 		BEA91699B7209BD06FD8A017 /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
 		D976A24BAD49A202B4909153 /* SwiftFreeCLI */ = {isa = PBXFileReference; includeInIndex = 0; path = SwiftFreeCLI; sourceTree = BUILT_PRODUCTS_DIR; };
 		DA73F5C4FD303B925D4BB437 /* SwiftFree.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = SwiftFree.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		E492F902BA0D37862B04080E /* AppIconSource.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = AppIconSource.png; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -62,12 +65,28 @@
 			path = scripts;
 			sourceTree = "<group>";
 		};
+		09E4453A48EE0E5124AAC88D /* Assets */ = {
+			isa = PBXGroup;
+			children = (
+				E492F902BA0D37862B04080E /* AppIconSource.png */,
+			);
+			path = Assets;
+			sourceTree = "<group>";
+		};
 		4407A3C5AF347F44238EB2DC /* shell */ = {
 			isa = PBXGroup;
 			children = (
 				203FA28B484BBA77CB9CEEBD /* free.sh */,
 			);
 			path = shell;
+			sourceTree = "<group>";
+		};
+		4A8FD612B4BD4CCF2D26E694 /* Resources */ = {
+			isa = PBXGroup;
+			children = (
+				950F1079D7A2B4FDB991E535 /* Assets.xcassets */,
+			);
+			path = Resources;
 			sourceTree = "<group>";
 		};
 		5C4682FA1737CB264E922763 /* Support */ = {
@@ -92,6 +111,7 @@
 			children = (
 				871284ADA0F01D1AF63238B2 /* Package.swift */,
 				49DA65D7529128DAF271A70B /* project.yml */,
+				09E4453A48EE0E5124AAC88D /* Assets */,
 				F202791243D1CA48B087CA33 /* Packages */,
 				0864DCBED829D35645C75B5F /* scripts */,
 				4407A3C5AF347F44238EB2DC /* shell */,
@@ -116,6 +136,7 @@
 				BEA91699B7209BD06FD8A017 /* ContentView.swift */,
 				2F292544CD22E2A170D82F0C /* MemoryViewModel.swift */,
 				421E489EE5BB40AFAEA0DB56 /* SwiftFreeApp.swift */,
+				4A8FD612B4BD4CCF2D26E694 /* Resources */,
 			);
 			path = SwiftFreeApp;
 			sourceTree = "<group>";
@@ -164,6 +185,7 @@
 			buildConfigurationList = BE6DA512F1CFA698BDDF6E0E /* Build configuration list for PBXNativeTarget "SwiftFree" */;
 			buildPhases = (
 				814E161DD5AB6FA2684D8BAD /* Sources */,
+				3E1C8709C5316CE7F0D1D1AC /* Resources */,
 				C77FF098DFDD1D11AF759CD3 /* Frameworks */,
 			);
 			buildRules = (
@@ -217,6 +239,17 @@
 			);
 		};
 /* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		3E1C8709C5316CE7F0D1D1AC /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				9036C043CB7B830FFE521CAC /* Assets.xcassets in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
 		814E161DD5AB6FA2684D8BAD /* Sources */ = {

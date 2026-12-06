@@ -26,9 +26,11 @@ The project is a standalone extraction of the `x free` module from [`x-cmd`](htt
 | `Sources/SwiftFreeApp/ContentView.swift` | SwiftUI dashboard UI |
 | `Sources/SwiftFreeApp/MemoryViewModel.swift` | Timer-driven refresh state |
 | `Sources/SwiftFreeApp/SwiftFreeApp.swift` | `@main` app entry point |
+| `Sources/SwiftFreeApp/Resources/Assets.xcassets` | Xcode app icon asset catalog |
+| `Assets/AppIconSource.png` | Source image for the app icon |
 | `Support/Info.plist` | App bundle metadata and bundle identifier |
 | `scripts/build-app.sh` | Builds a `.app` bundle from the root package |
-| `scripts/generate-icon.swift` | Generates `AppIcon.icns` from an SF Symbol |
+| `scripts/generate-icon.swift` | Regenerates the app icon asset catalog from the source image |
 | `sample/free/` | Reference copy of the upstream `x free` module (ignored by git) |
 
 ## Architecture
