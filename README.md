@@ -49,6 +49,14 @@ The root `Package.swift` builds the shared core, CLI, and app. Open `SwiftFree.x
 | [SwiftUI app](docs/en/app.md) | UI structure, refresh lifecycle, app bundle |
 | [Development](docs/en/development.md) | Build, internals, limitations, troubleshooting |
 
+## Acknowledgements
+
+This project was inspired by:
+
+- [bilibili video BV1RyDpBEEnD](https://www.bilibili.com/video/BV1RyDpBEEnD)
+- [bilibili video BV1zEd1BAEcq](https://www.bilibili.com/video/BV1zEd1BAEcq)
+- [`x-cmd` free module](https://cn.x-cmd.com/mod/free), the upstream source of the memory metrics and algorithms
+
 ## License
 
 [MIT](LICENSE)

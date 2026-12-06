@@ -49,6 +49,14 @@ open build/SwiftFree.app
 | [SwiftUI 应用](docs/zh/app.md) | 界面结构、刷新机制、应用打包 |
 | [开发指南](docs/zh/development.md) | 构建、实现细节、限制与排错 |
 
+## 鸣谢
+
+本项目的灵感来源：
+
+- [哔哩哔哩视频 BV1RyDpBEEnD](https://www.bilibili.com/video/BV1RyDpBEEnD)
+- [哔哩哔哩视频 BV1zEd1BAEcq](https://www.bilibili.com/video/BV1zEd1BAEcq)
+- [`x-cmd` free 模块](https://cn.x-cmd.com/mod/free)，内存指标与算法的上游实现
+
 ## 许可证
 
 [MIT](LICENSE)
