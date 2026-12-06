@@ -112,6 +112,7 @@ AppDelegate.applicationDidFinishLaunching
 ### Memory Overview
 
 - 三张概览卡片：`Total`、`Used`、`Reusable`。
+- 标题旁的信息图标给出活动监视器内存面板与 SwiftFree 的对应关系：物理内存 → 总量，已使用内存 ≈ 已用，已缓存文件 ≈ cache，已使用的交换 → Swap 已用。悬停卡片或 Detail 数值也会显示对应提示。
 - 基于 `usedPercent` 的使用率进度条，带 `50%`、`80%` 刻度与标签，起点为 `0`，末端显示总内存。
 - 三张 Swap 卡片：`Swap Total`、`Swap Used`、`Swap Free`。
 - 基于 `swapUsedPercent` 的 Swap 进度条，同样带 `50%`、`80%` 刻度，末端显示 Swap 总量。

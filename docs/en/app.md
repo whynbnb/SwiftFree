@@ -112,6 +112,7 @@ The window uses the standard macOS split-view look: the sidebar has a native tra
 ### Memory Overview
 
 - Three summary cards: `Total`, `Used`, `Reusable`.
+- The info icon next to the heading maps Activity Monitor's memory panel to SwiftFree: Physical Memory → Total, Memory Used ≈ Used, Cached Files ≈ cache, Swap Used → Swap Used. Hovering a card or Detail value shows the same hints.
 - A usage bar based on `usedPercent`, with ticks and labels at `50%` and `80%`, `0` at the start, and the total memory at the end.
 - Three swap cards: `Swap Total`, `Swap Used`, `Swap Free`.
 - A swap bar based on `swapUsedPercent`, with the same `50%` / `80%` ticks and the total swap at the end.

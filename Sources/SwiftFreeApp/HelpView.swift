@@ -247,6 +247,18 @@ struct HelpView: View {
                 .fixedSize(horizontal: false, vertical: true)
             }
 
+            section("Activity Monitor", zh: "活动监视器") {
+                Text(
+                    settings.text(
+                        "Physical Memory → Total. Memory Used ≈ Used. Cached Files ≈ cache. Swap Used → Swap Used. App Memory, Wired Memory, and Compressed map to app, wired, and compressed in Detail.",
+                        zh: "物理内存 → 总量；已使用内存 ≈ 已用；已缓存文件 ≈ cache；已使用的交换 → Swap 已用。App 内存、联动内存、被压缩分别对应 Detail 中的 app、wired、compressed。"
+                    )
+                )
+                .font(.callout)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+            }
+
             section("Colours", zh: "颜色") {
                 HStack(spacing: 22) {
                     legend(color: .red, en: "Occupied", zh: "已占用")

@@ -332,6 +332,10 @@ struct ContentView: View {
             VStack(alignment: .leading, spacing: 12) {
                 HStack(alignment: .firstTextBaseline) {
                     Text(settings.text("Memory Overview", zh: "内存概览")).font(.headline)
+                    Image(systemName: "info.circle")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .help(activityMonitorSummary)
                     Spacer()
                     if vm.isLocked {
                         Label(settings.text("Locked", zh: "已锁定"), systemImage: "lock.fill")
@@ -352,7 +356,12 @@ struct ContentView: View {
                         )
                     }
                     .buttonStyle(.plain)
-                    .help(settings.text("Highlight the total identity", zh: "高亮总量恒等关系"))
+                    .help(
+                        settings.text(
+                            "Activity Monitor · Physical Memory\nClick to highlight the total identity.",
+                            zh: "活动监视器 · 物理内存\n点击高亮总量恒等关系。"
+                        )
+                    )
 
                     Button {
                         setIdentity(.used)
@@ -365,7 +374,12 @@ struct ContentView: View {
                         )
                     }
                     .buttonStyle(.plain)
-                    .help(settings.text("Highlight the used identity", zh: "高亮已用恒等关系"))
+                    .help(
+                        settings.text(
+                            "Activity Monitor · Memory Used\n≈ Used (hardware + wired + compressed + app)\nClick to highlight the used identity.",
+                            zh: "活动监视器 · 已使用内存\n≈ 已用（hardware + wired + compressed + app）\n点击高亮已用恒等关系。"
+                        )
+                    )
 
                     Button {
                         setIdentity(.reusable)
@@ -378,7 +392,12 @@ struct ContentView: View {
                         )
                     }
                     .buttonStyle(.plain)
-                    .help(settings.text("Highlight the reusable identity", zh: "高亮可回收恒等关系"))
+                    .help(
+                        settings.text(
+                            "Activity Monitor has no direct equivalent\nIt combines reclaimable memory\nClick to highlight the reusable identity.",
+                            zh: "活动监视器没有直接对应项\n它汇总了可回收内存\n点击高亮可回收恒等关系。"
+                        )
+                    )
                 }
 
                 // Usage bar
@@ -393,12 +412,15 @@ struct ContentView: View {
                 // Swap
                 HStack(spacing: 20) {
                     memCard(settings.text("Swap Total", zh: "Swap 总量"), m.swapTotalKB, color: .primary)
+                        .help(settings.text("Activity Monitor shows only used swap.", zh: "活动监视器只显示已使用的交换。"))
                     memCard(
                         settings.text("Swap Used", zh: "Swap 已用"),
                         m.swapUsedKB,
                         color: usageColor(m.swapUsedPercent)
                     )
+                    .help(settings.text("Activity Monitor · Swap Used.", zh: "活动监视器 · 已使用的交换。"))
                     memCard(settings.text("Swap Free", zh: "Swap 可用"), m.swapFreeKB, color: .green)
+                        .help(settings.text("Activity Monitor shows only used swap.", zh: "活动监视器只显示已使用的交换。"))
                 }
 
                 if settings.showUsageBars {
@@ -576,8 +598,8 @@ struct ContentView: View {
                         .foregroundStyle(.secondary)
                         .help(
                             settings.text(
-                                "Switch the picker, click a card, or click a value to highlight an identity. ≈ means the counters are sampled at slightly different moments.",
-                                zh: "切换分段控件、点击卡片或数值可高亮一组恒等关系。≈ 表示各计数器采集时间略有先后。"
+                                "Switch the picker, click a card, or click a value to highlight an identity.\n≈ means the counters are sampled at slightly different moments.",
+                                zh: "切换分段控件、点击卡片或数值可高亮一组恒等关系。\n≈ 表示各计数器采集时间略有先后。"
                             )
                         )
                 }
@@ -653,8 +675,8 @@ struct ContentView: View {
         )
         .help(
             settings.text(
-                "The equation updates with the selected identity. Click a value in the grid to jump to its group.",
-                zh: "方程式随所选恒等关系更新；点击网格中的数值可跳到对应分组。"
+                "The equation updates with the selected identity.\nClick a value in the grid to jump to its group.",
+                zh: "方程式随所选恒等关系更新。\n点击网格中的数值可跳到对应分组。"
             )
         )
     }
@@ -686,12 +708,48 @@ struct ContentView: View {
             }
             .contentShape(Rectangle())
             .onTapGesture { selectIdentity(for: term) }
-            .help(
-                settings.text(
-                    "Click to highlight this identity",
-                    zh: "点击高亮这组恒等关系"
-                )
+            .help(detailActivityHint(for: term))
+    }
+
+    /// Activity Monitor equivalents for the Detail grid. Terms that Activity
+    /// Monitor does not expose separately explain that explicitly.
+    private func detailActivityHint(for term: String) -> String {
+        let mapping: String
+        switch term {
+        case "hardware":
+            mapping = settings.text(
+                "Activity Monitor does not show hardware-reserved memory separately.",
+                zh: "活动监视器不单独显示硬件保留内存。"
             )
+        case "wired":
+            mapping = settings.text("Activity Monitor · Wired Memory.", zh: "活动监视器 · 联动内存。")
+        case "compressed":
+            mapping = settings.text("Activity Monitor · Compressed.", zh: "活动监视器 · 被压缩。")
+        case "app":
+            mapping = settings.text("Activity Monitor · App Memory.", zh: "活动监视器 · App 内存。")
+        case "purgeable":
+            mapping = settings.text(
+                "Activity Monitor does not show purgeable memory separately.",
+                zh: "活动监视器不单独显示可清除内存。"
+            )
+        case "cache":
+            mapping = settings.text(
+                "Activity Monitor · Cached Files (approximate).",
+                zh: "活动监视器 · 已缓存文件（近似）。"
+            )
+        case "available":
+            mapping = settings.text(
+                "Activity Monitor does not show available memory separately.",
+                zh: "活动监视器不单独显示可用内存。"
+            )
+        default:
+            mapping = ""
+        }
+
+        return mapping + "\n" + settings.text(
+            "Click to highlight this identity.",
+            zh: "点击高亮这组恒等关系。"
+        )
     }
 
     private func setIdentity(_ identity: MemoryIdentity) {
@@ -1761,6 +1819,15 @@ struct ContentView: View {
         guard let updated = vm.lastUpdated else { return "" }
         let time = updated.formatted(date: .omitted, time: .standard)
         return " · \(settings.text("Updated", zh: "更新于")) \(time)"
+    }
+
+    /// Short mapping between Activity Monitor's memory panel and SwiftFree's
+    /// Overview / Detail fields.
+    private var activityMonitorSummary: String {
+        settings.text(
+            "Activity Monitor\nPhysical Memory → Total\nMemory Used ≈ Used\nCached Files ≈ cache\nSwap Used → Swap Used\n\nDetail\napp → App Memory\nwired → Wired Memory\ncompressed → Compressed",
+            zh: "活动监视器\n物理内存 → 总量\n已使用内存 ≈ 已用\n已缓存文件 ≈ cache\n已使用的交换 → Swap 已用\n\nDetail\napp → App 内存\nwired → 联动内存\ncompressed → 被压缩"
+        )
     }
 
     private func sectionTitle(_ section: AppSection) -> String {
