@@ -242,10 +242,9 @@ The guide focuses on macOS and uses no external images. Its footer links to `htt
 
 Open it from **SwiftFree > Settings…** (`⌘,`) or the menu bar item's **Settings…** entry.
 
-- **Appearance** — `System`, `Light`, or `Dark`. The choice is applied to the whole app through `NSApp.appearance`.
-- **Interface** — `System`, `中文`, or `English`. Switching language updates the dashboard, About window, status menu, and Settings immediately. Technical metric names such as `wired`, `compressed`, and `purgeable` intentionally remain in English to match the CLI and system counters.
+- **General** — the theme (`System`, `Light`, `Dark`) is applied to the whole app through `NSApp.appearance`; the language (`System`, `中文`, `English`) updates the dashboard, About window, status menu, and Settings immediately. Technical metric names such as `wired`, `compressed`, and `purgeable` intentionally remain in English to match the CLI and system counters.
 - **Startup** — `Open at login` registers the app through `SMAppService`. The toggle reads the live system status, so changes made in **System Settings > General > Login Items** appear when the Settings window becomes active. If macOS reports `requiresApproval`, the toggle opens the Login Items pane instead of registering again. Keep the app in `/Applications`; a login item registered from `build/` points at that temporary path.
-- **Processes** — `Top processes` adjusts how many rows the Processes page collects, from 1 to 200. The default is 15.
+- **Processes** — `Top processes` adjusts how many rows the Processes page collects, from 1 to 200. The default is 15; the reset button returns to it.
 - **Display** — `Show memory and swap bars`, `Show memory pressure`, and `Show vm_stat`; all three are on by default. Hiding vm_stat removes both the sidebar entry and the Overview vm_stat/compression summary. Hiding the bars removes the memory and swap bars, while hiding the pressure card removes the card; the menu bar is unaffected.
 - **Menu Bar** — toggles the status item and chooses `Memory usage` or `Memory pressure`. The icon, number, colour, tooltip, and dropdown summary all follow that metric. When the item is off, SwiftFree removes its `NSStatusItem`, no longer occupies the menu bar, and quits after the last window closes.
 

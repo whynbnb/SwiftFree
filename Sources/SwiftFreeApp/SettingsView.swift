@@ -17,11 +17,7 @@ struct SettingsView: View {
                     Text(settings.text("Dark", zh: "深色")).tag(AppTheme.dark)
                 }
                 .pickerStyle(.segmented)
-            } header: {
-                Text(settings.text("Appearance", zh: "外观"))
-            }
 
-            Section {
                 Picker(settings.text("Language", zh: "语言"), selection: languageBinding) {
                     Text(settings.text("System", zh: "跟随系统")).tag(AppLanguage.system)
                     Text("中文").tag(AppLanguage.chinese)
@@ -29,7 +25,7 @@ struct SettingsView: View {
                 }
                 .pickerStyle(.segmented)
             } header: {
-                Text(settings.text("Interface", zh: "界面"))
+                Text(settings.text("General", zh: "通用"))
             }
 
             Section {
@@ -98,77 +94,70 @@ struct SettingsView: View {
                     settings.text("Show vm_stat", zh: "显示 vm_stat"),
                     isOn: $settings.showVMStat
                 )
-                Text(
-                    settings.text(
-                        "Controls the memory and swap bars on the Overview. The vm_stat switch also hides the sidebar page and the Overview summary.",
-                        zh: "控制概览中的内存与 Swap 进度条；vm_stat 开关同时隐藏侧边栏页面与概览摘要。"
-                    )
-                )
-                .font(.caption)
-                .foregroundStyle(.secondary)
             } header: {
                 Text(settings.text("Display", zh: "显示"))
             }
 
             Section {
-                Stepper(value: $settings.processTopCount, in: 1...200) {
-                    Text(
-                        settings.text(
-                            "Top processes: \(settings.processTopCount)",
-                            zh: "进程显示数量：\(settings.processTopCount)"
-                        )
-                    )
+                HStack(spacing: 8) {
+                    Text(settings.text("Top processes", zh: "进程显示数量"))
+
+                    Spacer(minLength: 12)
+
+                    Text("\(settings.processTopCount)")
+                        .font(.system(.body, design: .monospaced))
+                        .foregroundStyle(.secondary)
+
+                    Stepper("", value: $settings.processTopCount, in: 1...200)
+                        .labelsHidden()
+                        .fixedSize()
+
+                    Button {
+                        settings.processTopCount = 15
+                    } label: {
+                        Image(systemName: "arrow.counterclockwise")
+                    }
+                    .buttonStyle(.borderless)
+                    .controlSize(.small)
+                    .disabled(settings.processTopCount == 15)
+                    .help(settings.text("Reset to 15", zh: "重置为 15"))
                 }
-                Text(
-                    settings.text(
-                        "Number of rows on the Processes page. Default is 15.",
-                        zh: "进程页面显示的行数，默认 15。"
-                    )
-                )
-                .font(.caption)
-                .foregroundStyle(.secondary)
             } header: {
                 Text(settings.text("Processes", zh: "进程"))
             }
 
             Section {
-                Toggle(
-                    settings.text("Show menu bar icon", zh: "显示菜单栏图标"),
-                    isOn: $settings.menuBarEnabled
-                )
-                Picker(
-                    settings.text("Menu bar shows", zh: "菜单栏显示"),
-                    selection: $settings.menuBarMetric
-                ) {
-                    Text(settings.text("Memory usage", zh: "内存占用"))
-                        .tag(MenuBarMetric.memory)
-                    Text(settings.text("Memory pressure", zh: "内存压力"))
-                        .tag(MenuBarMetric.pressure)
+                Toggle(isOn: $settings.menuBarEnabled) {
+                    hintLabel(settings.text("Show menu bar icon", zh: "显示菜单栏图标"))
                 }
-                .pickerStyle(.segmented)
-                Text(
-                    settings.text(
-                        "Usage colours: green up to 50%, orange 50–80%, red above 80%. Pressure colours: green normal, orange warning, red critical. The icon and number follow the same metric.",
-                        zh: "占用口径：50% 及以下为绿色，50–80% 为橙色，高于 80% 为红色。压力口径：正常绿色、警告橙色、严重红色。图标与数字使用同一口径。"
-                    )
-                )
-                .font(.caption)
-                .foregroundStyle(.secondary)
-                Text(
+                .help(
                     settings.text(
                         "When off, SwiftFree leaves the menu bar and quits after the last window closes.",
                         zh: "关闭后不再占用菜单栏，关闭最后一个窗口即退出。"
                     )
                 )
-                .font(.caption)
-                .foregroundStyle(.secondary)
+                Picker(selection: $settings.menuBarMetric) {
+                    Text(settings.text("Memory usage", zh: "内存占用"))
+                        .tag(MenuBarMetric.memory)
+                    Text(settings.text("Memory pressure", zh: "内存压力"))
+                        .tag(MenuBarMetric.pressure)
+                } label: {
+                    hintLabel(settings.text("Menu bar shows", zh: "菜单栏显示"))
+                }
+                .pickerStyle(.segmented)
+                .help(
+                    settings.text(
+                        "Usage colours: green up to 50%, orange 50–80%, red above 80%. Pressure colours: green normal, orange warning, red critical. The icon and number follow the same metric.",
+                        zh: "占用口径：50% 及以下为绿色，50–80% 为橙色，高于 80% 为红色。压力口径：正常绿色、警告橙色、严重红色。图标与数字使用同一口径。"
+                    )
+                )
             } header: {
                 Text(settings.text("Menu Bar", zh: "菜单栏"))
             }
         }
         .formStyle(.grouped)
-        .padding(20)
-        .frame(width: 460, height: 800)
+        .padding(16)
+        .frame(width: 460, height: 680)
         .navigationTitle(settings.text("Settings", zh: "设置"))
         .onAppear { refreshLaunchAtLogin() }
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
@@ -210,6 +199,16 @@ struct SettingsView: View {
 
     private func refreshLaunchAtLogin() {
         launchAtLogin = LaunchAtLogin.state
+    }
+
+    /// Adds a small info glyph so a hover hint is discoverable.
+    private func hintLabel(_ title: String) -> some View {
+        HStack(spacing: 4) {
+            Text(title)
+            Image(systemName: "info.circle")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+        }
     }
 
     /// `SMAppService` follows the bundle's current location, so a login item
