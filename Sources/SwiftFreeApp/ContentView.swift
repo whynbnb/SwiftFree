@@ -115,11 +115,8 @@ struct ContentView: View {
                 // ─── Detail Layer ─────────────────────────────
                 detailSection
                 Divider()
-                // ─── vm_stat Layer ────────────────────────────
-                vmstatSection
-                Divider()
-                // ─── Compression ──────────────────────────────
-                compressionSection
+                // ─── vm_stat + Compression ────────────────────
+                vmstatAndCompressionSection
             }
             .padding()
         }
@@ -207,73 +204,76 @@ struct ContentView: View {
         }
     }
 
-    // MARK: - vm_stat
+    // MARK: - vm_stat & Compression
     @ViewBuilder
-    private var vmstatSection: some View {
+    private var vmstatAndCompressionSection: some View {
         if let m = vm.info {
-            VStack(alignment: .leading, spacing: 8) {
-                HStack(alignment: .firstTextBaseline) {
-                    Text(settings.text("vm_stat Summary", zh: "vm_stat 摘要")).font(.headline)
-                    Spacer()
-                    Button {
-                        selection = .vmStat
-                    } label: {
-                        Text(settings.text("View all", zh: "查看全部"))
-                            .font(.caption)
+            Grid(alignment: .trailing, horizontalSpacing: 16, verticalSpacing: 4) {
+                GridRow {
+                    HStack(alignment: .firstTextBaseline) {
+                        Text(settings.text("vm_stat Summary", zh: "vm_stat 摘要")).font(.headline)
+                        Spacer()
+                        Button {
+                            selection = .vmStat
+                        } label: {
+                            Text(settings.text("View all", zh: "查看全部"))
+                                .font(.caption)
+                        }
+                        .buttonStyle(.link)
+                        .help(settings.text("Open the full vm_stat page", zh: "打开完整的 vm_stat 页面"))
                     }
-                    .buttonStyle(.link)
-                    .help(settings.text("Open the full vm_stat page", zh: "打开完整的 vm_stat 页面"))
+                    .gridCellColumns(8)
                 }
-                Grid(alignment: .trailing, horizontalSpacing: 16, verticalSpacing: 4) {
-                    GridRow {
-                        Text("hardware").foregroundStyle(.secondary)
-                        Text("wired").foregroundStyle(.secondary)
-                        Text("compressed").foregroundStyle(.secondary)
-                        Text("active").foregroundStyle(.secondary)
-                        Text("inactive").foregroundStyle(.secondary)
-                        Text("spec").foregroundStyle(.secondary)
-                        Text("free").foregroundStyle(.secondary)
-                        Text("throt").foregroundStyle(.secondary)
-                    }
-                    .font(.caption)
-                    GridRow {
-                        Text(h(m.hardwareKB)).foregroundStyle(.secondary)
-                        Text(h(m.wiredKB)).foregroundStyle(.secondary)
-                        Text(h(m.compOccupiedKB)).foregroundStyle(.secondary)
-                        Text(h(m.activeKB)).foregroundStyle(.secondary)
-                        Text(h(m.inactiveKB)).foregroundStyle(.secondary)
-                        Text(h(m.speculativeKB)).foregroundStyle(.secondary)
-                        Text(h(m.freeKB)).foregroundStyle(.green)
-                        Text(h(m.throttledKB)).foregroundStyle(.green)
-                    }
-                    .font(.system(.body, design: .monospaced))
-                }
-            }
-        }
-    }
 
-    // MARK: - Compression
-    @ViewBuilder
-    private var compressionSection: some View {
-        if let m = vm.info {
-            VStack(alignment: .leading, spacing: 8) {
-                Text(settings.text("Memory Compression", zh: "内存压缩")).font(.headline)
-                Grid(alignment: .trailing, horizontalSpacing: 16, verticalSpacing: 4) {
-                    GridRow {
-                        Text("compressed").foregroundStyle(.secondary)
-                        Text("original").foregroundStyle(.secondary)
-                        Text("ratio").foregroundStyle(.secondary)
-                        Text("saved").foregroundStyle(.secondary)
-                    }
-                    .font(.caption)
-                    GridRow {
-                        Text(h(m.compOccupiedKB))
-                        Text(h(m.compStoredKB))
-                        Text("\(m.compRatio)%")
-                        Text(h(m.compSavedKB)).foregroundStyle(.green)
-                    }
-                    .font(.system(.body, design: .monospaced))
+                GridRow {
+                    Text("hardware").foregroundStyle(.secondary)
+                    Text("wired").foregroundStyle(.secondary)
+                    Text("compressed").foregroundStyle(.secondary)
+                    Text("active").foregroundStyle(.secondary)
+                    Text("inactive").foregroundStyle(.secondary)
+                    Text("spec").foregroundStyle(.secondary)
+                    Text("free").foregroundStyle(.secondary)
+                    Text("throt").foregroundStyle(.secondary)
                 }
+                .font(.caption)
+
+                GridRow {
+                    Text(h(m.hardwareKB)).foregroundStyle(.secondary)
+                    Text(h(m.wiredKB)).foregroundStyle(.secondary)
+                    Text(h(m.compOccupiedKB)).foregroundStyle(.secondary)
+                    Text(h(m.activeKB)).foregroundStyle(.secondary)
+                    Text(h(m.inactiveKB)).foregroundStyle(.secondary)
+                    Text(h(m.speculativeKB)).foregroundStyle(.secondary)
+                    Text(h(m.freeKB)).foregroundStyle(.green)
+                    Text(h(m.throttledKB)).foregroundStyle(.green)
+                }
+                .font(.system(.body, design: .monospaced))
+
+                // The compression metrics share columns 3–6 with the vm_stat
+                // summary above so the two tables line up vertically.
+                GridRow {
+                    Text(settings.text("Memory Compression", zh: "内存压缩"))
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                        .gridCellColumns(2)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    Text("compressed").foregroundStyle(.secondary)
+                    Text("original").foregroundStyle(.secondary)
+                    Text("ratio").foregroundStyle(.secondary)
+                    Text("saved").foregroundStyle(.secondary)
+                    Color.clear.gridCellColumns(2)
+                }
+                .font(.caption)
+
+                GridRow {
+                    Color.clear.gridCellColumns(2)
+                    Text(h(m.compOccupiedKB)).foregroundStyle(.secondary)
+                    Text(h(m.compStoredKB)).foregroundStyle(.secondary)
+                    Text("\(m.compRatio)%").foregroundStyle(.secondary)
+                    Text(h(m.compSavedKB)).foregroundStyle(.green)
+                    Color.clear.gridCellColumns(2)
+                }
+                .font(.system(.body, design: .monospaced))
             }
         }
     }

@@ -139,13 +139,9 @@ hardware  wired  compressed  active  inactive  spec  free  throt
 
 将鼠标悬停在任意一行上可查看该计数器的简短说明。页面顶部显示内核页大小、物理页总数和总内存大小，并显示当前快照的更新时间；暂停自动刷新时会显示 **已锁定** 标记。
 
-### Memory Compression
+### 内存压缩
 
-网格显示：
-
-```text
-compressed  original  ratio  saved
-```
+压缩指标紧跟在 vm_stat 摘要下方，并复用其中间四列，使 `compressed`、`original`、`ratio`、`saved` 分别对齐到 `compressed`、`active`、`inactive`、`spec` 下方。两行之间没有分隔线，文字使用相同的次要颜色，`saved` 保持绿色高亮。
 
 ### 工具栏与菜单栏
 

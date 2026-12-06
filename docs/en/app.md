@@ -139,13 +139,9 @@ The sidebar's `vm_stat` entry opens a dedicated page with the raw `vm_statistics
 
 Hover any row to see a short description of the counter. The header shows the kernel page size, the total number of physical pages, and the total memory size. It also shows the timestamp of the current snapshot, and a **Locked** badge appears when automatic refresh is paused.
 
-### Memory Compression
+### Memory compression
 
-A grid showing:
-
-```text
-compressed  original  ratio  saved
-```
+The compression metrics sit directly below the vm_stat summary and share its middle columns, so `compressed`, `original`, `ratio`, and `saved` line up under `compressed`, `active`, `inactive`, and `spec`. There is no divider between the two rows; values use the same secondary text color, with `saved` highlighted in green.
 
 ### Toolbar and menu bar
 
