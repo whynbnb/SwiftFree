@@ -1,11 +1,11 @@
 import SwiftUI
 
 @main
-struct FreeApp: App {
+struct SwiftFreeApp: App {
     var body: some Scene {
         WindowGroup {
             ContentView()
         }
-.windowResizability(.contentSize)
+        .windowResizability(.contentSize)
     }
 }

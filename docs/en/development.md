@@ -9,13 +9,15 @@ This guide covers building, implementation details, verification, and troublesho
 | macOS | All implementations |
 | `/bin/sh`, `sysctl`, `vm_stat`, `awk`, `sed`, `grep`, `tr`, `bc` | Shell version |
 | Swift 5.9+ / Xcode command line tools | CLI and app |
+| Xcode | App development through `SwiftFree.xcodeproj` |
+| XcodeGen (optional) | Regenerating the Xcode project from `project.yml` |
 | `iconutil` | Regenerating the app icon |
 
 Platform minimums:
 
 - Shell: any current macOS with the standard command-line tools.
 - Swift CLI: macOS 13.
-- Swift app: macOS 14.
+- Swift app: macOS 13.
 
 There are no third-party Swift packages.
 
@@ -28,34 +30,63 @@ chmod +x shell/free.sh
 ./shell/free.sh
 ```
 
+### Swift package
+
+```sh
+swift build
+```
+
+This builds the `SwiftFreeCore` library, `SwiftFreeCli`, and `SwiftFreeApp` executables.
+
 ### Swift CLI
 
 ```sh
-cd swift-cli
-swift build -c release
+swift build -c release --product SwiftFreeCli
 .build/release/SwiftFreeCli
 ```
 
 ### SwiftUI app
 
 ```sh
-cd swift-app
-swift build
-.build/debug/SwiftFree
+swift build --product SwiftFreeApp
+.build/debug/SwiftFreeApp
+```
+
+Or:
+
+```sh
+swift run SwiftFreeApp
 ```
 
 ### App bundle
 
 ```sh
-cd swift-app
 ./scripts/build-app.sh
 open SwiftFree.app
 ```
 
+### Xcode project
+
+```sh
+open SwiftFree.xcodeproj
+```
+
+Command-line build:
+
+```sh
+xcodebuild \
+  -project SwiftFree.xcodeproj \
+  -scheme SwiftFree \
+  -configuration Debug \
+  build
+```
+
+The `SwiftFree` scheme builds the app; `SwiftFreeCLI` builds the command-line tool. Both use the local `SwiftFreeCore` package product.
+
 ### App icon
 
 ```sh
-swift swift-app/scripts/generate-icon.swift
+swift scripts/generate-icon.swift
 ```
 
 The icon is optional for running the binary, but required if you want an icon in the bundled `.app`.
@@ -72,8 +103,10 @@ The icon is optional for running the binary, but required if you want an icon in
 - `AppIcon.icns`
 - `AppIcon.iconset/`
 - `*.app/`
+- `xcuserdata/`
+- `sample/`
 
-The checked-in source is therefore only the scripts, Swift sources, package manifests, and documentation. The `sample/` directory is a local reference copy from upstream and is currently untracked.
+The checked-in source contains the root package, Swift sources, shell script, Xcode project, support files, scripts, and documentation. `SwiftFree.xcodeproj` is generated from `project.yml`; keep both in sync when changing targets or build settings.
 
 ## 4. Shell implementation
 
@@ -106,12 +139,13 @@ Implementation notes:
 
 | File | Responsibility |
 |---|---|
-| `main.swift` | Parse arguments, run the repeat loop, dispatch to formatter |
-| `MemoryInfo.swift` | Call `host_statistics64` and `sysctlbyname`, expose derived metrics |
-| `Formatter.swift` | Render table, CSV, and TSV |
+| `Sources/SwiftFreeCore/MemoryInfo.swift` | Call `host_statistics64` and `sysctlbyname`, expose shared derived metrics |
+| `Sources/SwiftFreeCli/main.swift` | Parse arguments, run the repeat loop, dispatch to formatter |
+| `Sources/SwiftFreeCli/Formatter.swift` | Render table, CSV, and TSV |
 
 Implementation notes:
 
+- The core model lives in `SwiftFreeCore` and is imported by both the CLI and app.
 - Page counters come from `vm_statistics64_data_t`.
 - `pageSize` comes from `vm_kernel_page_size`.
 - Total memory comes from `ProcessInfo.processInfo.physicalMemory`.
@@ -123,14 +157,14 @@ Implementation notes:
 
 ## 6. SwiftUI app implementation
 
-- `FreeApp` is the `@main` entry point.
+- `SwiftFreeApp` is the `@main` entry point in `Sources/SwiftFreeApp/SwiftFreeApp.swift`.
 - `ContentView` owns a `@StateObject MemoryViewModel`.
 - `MemoryViewModel` is `@MainActor` and publishes `info` and `interval`.
 - `startMonitoring()` refreshes immediately and schedules a repeating `Timer`.
 - `stopMonitoring()` invalidates the timer.
 - `updateInterval(_:)` changes the interval and restarts the timer when active.
 - The view uses `onAppear`/`onDisappear` to start and stop monitoring.
-- The app uses the same formulas as the CLI, plus `usedPercent` and `swapUsedPercent`.
+- The app imports `SwiftFreeCore` and uses the same formulas as the CLI.
 - The UI is a `ScrollView` with separate overview, detail, physical, compression, and control sections.
 
 ## 7. Implementation comparison
@@ -138,15 +172,15 @@ Implementation notes:
 | Area | Shell | Swift CLI | SwiftUI app |
 |---|---|---|---|
 | Acquisition | Text parsing | Mach + sysctl | Mach + sysctl |
-| Model location | Functions inside `free.sh` | `MemoryInfo.swift` | `MemoryInfo.swift` |
-| Shared code | None | None | None |
+| Model location | Functions inside `free.sh` | `SwiftFreeCore` | `SwiftFreeCore` |
+| Shared code | None | `SwiftFreeCore` | `SwiftFreeCore` |
 | Human formatting | `bc` | Swift `String(format:)` | Swift `String(format:)` |
 | CSV/TSV | Yes | Yes | No |
 | Repeat mechanism | `sleep` loop | `Thread.sleep` loop | `Timer` |
 | Color control | TTY + `NO_COLOR` | TTY only | SwiftUI colors |
 | Acquisition failure handling | Non-zero exit / failed parse | `fatalError` | `fatalError` |
 
-The duplication is intentional for standalone artifacts. A future refactor could extract a shared Swift package and a shell-equivalent spec, but the project currently favors simplicity.
+The shell implementation intentionally remains a standalone single file. The Swift targets share `SwiftFreeCore` and are exposed through one root package and one Xcode project.
 
 ## 8. Manual verification
 
@@ -154,8 +188,8 @@ There are no automated tests or CI configuration. A basic parity check:
 
 ```sh
 ./shell/free.sh --csv --no-header
-(cd swift-cli && swift build -c release >/dev/null)
-swift-cli/.build/release/SwiftFreeCli --csv --no-header
+swift build -c release --product SwiftFreeCli
+.build/release/SwiftFreeCli --csv --no-header
 ```
 
 Compare the 21 fields. Small differences are expected because the two snapshots are taken at different times and because the shell and Swift paths sample via different APIs.
@@ -199,7 +233,7 @@ The Mach call returned an error. This is rare on normal macOS systems. The CLI a
 
 ### App build fails on an older macOS
 
-The app requires macOS 14. Either upgrade the OS or lower the platform and replace the two-parameter `onChange(of:)` usage with an older-compatible form.
+The app requires macOS 13. Either upgrade the OS or lower the deployment target in both `Package.swift` and `project.yml`.
 
 ### `SwiftFree.app` will not open
 
@@ -216,7 +250,7 @@ For distribution, sign and notarize the app.
 `AppIcon.icns` is generated separately:
 
 ```sh
-swift swift-app/scripts/generate-icon.swift
+swift scripts/generate-icon.swift
 ```
 
 Then rebuild the bundle.
@@ -228,13 +262,11 @@ The CSV schema intentionally omits `total` and `hardware`. Obtain total separate
 ## 10. Known limitations and polish backlog
 
 - `NO_COLOR` parity between shell and Swift CLI.
-- Naming leftovers: `Usage: FreeCLI`, `CFBundleName`/`CFBundleDisplayName` = `Free`, bundle ID `com.swift-free.FreeApp`.
-- Potential `UInt64` underflow in `appKB = anonymousKB - purgeableKB`.
 - No automated tests, CI, linting, or formatting configuration.
 - No historical data, charting, or export in the app.
 - No code signing or notarization in the bundle script.
 - Shell parser depends on English labels and `bc`.
-- No shared core library; metric formulas are duplicated across implementations.
+- Xcode project settings are generated from `project.yml`; regenerate with `xcodegen generate` after changing targets.
 - No versioning or release automation.
 
 ## 11. Origin and license

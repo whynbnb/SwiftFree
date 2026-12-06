@@ -17,13 +17,15 @@ A macOS memory usage viewer, extracted from [`x free`](https://github.com/x-cmd/
 ./shell/free.sh
 
 # Swift CLI
-cd swift-cli && swift build -c release
-.build/release/SwiftFreeCli
+swift build
+.build/debug/SwiftFreeCli
 
-# SwiftUI app
-cd swift-app && swift build
-.build/debug/SwiftFree
+# SwiftUI app bundle
+./scripts/build-app.sh
+open SwiftFree.app
 ```
+
+The root `Package.swift` builds the shared core, CLI, and app. Open `SwiftFree.xcodeproj` for the Xcode targets.
 
 ## Documentation
 

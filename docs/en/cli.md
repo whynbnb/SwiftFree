@@ -3,7 +3,7 @@
 SwiftFree ships two command-line implementations with the same interface:
 
 - `shell/free.sh`
-- `swift-cli` → `SwiftFreeCli`
+- Root package product `SwiftFreeCli`
 
 Both print a human-readable table by default and support flat CSV/TSV output.
 
@@ -125,8 +125,8 @@ Important details:
 ```
 
 ```sh
-cd swift-cli
-swift build -c release
+# Build the root package
+swift build -c release --product SwiftFreeCli
 
 # One snapshot
 .build/release/SwiftFreeCli
@@ -170,6 +170,6 @@ For shell scripts, `NO_COLOR=1 ./shell/free.sh` is the reliable way to force pla
 | Input validation | Loose | Strict for `-s`/`-c` |
 | `NO_COLOR` | Supported | Not supported |
 | Platform | macOS with standard tools | macOS 13+ |
-| Help text | `Usage: free.sh` | `Usage: FreeCLI` (historical label) |
+| Help text | `Usage: free.sh` | `Usage: SwiftFreeCli` |
 
 Both versions otherwise share the same command-line contract and output schema.

@@ -10,24 +10,26 @@ SwiftFree 是一个 macOS 内存使用查看工具。它把内核的原始虚拟
 - **保持语义一致。** Shell、Swift CLI 和 SwiftUI App 使用同一套指标定义和输出结构。
 - **使用原生数据源。** Swift 实现直接调用 Mach 和 sysctl；Shell 版本解析 `sysctl` 与 `vm_stat`。
 - **兼顾人和脚本。** 终端里提供彩色表格，同时提供扁平 CSV/TSV 供工具消费。
-- **保持独立。** 每个实现都能单独构建和使用，不依赖共享运行时库。
+- **该共享时共享。** Swift 目标共享 `SwiftFreeCore` 库，Shell 脚本仍保持单文件独立。
 
 ## 目录结构
 
 | 路径 | 作用 |
 |---|---|
+| `Package.swift` | 根 Swift Package：核心库、CLI、App |
+| `SwiftFree.xcodeproj/` | App 与 CLI 的 Xcode 工程 |
+| `project.yml` | 用于重新生成 Xcode 工程的 XcodeGen 配置 |
 | `shell/free.sh` | macOS 单文件 Shell 实现 |
-| `swift-cli/` | 原生 Swift 命令行工具 |
-| `swift-cli/Sources/SwiftFreeCli/MemoryInfo.swift` | Mach/sysctl 采集与派生指标 |
-| `swift-cli/Sources/SwiftFreeCli/Formatter.swift` | Table、CSV、TSV 渲染 |
-| `swift-cli/Sources/SwiftFreeCli/main.swift` | 参数解析与循环 |
-| `swift-app/` | SwiftUI 桌面应用 |
-| `swift-app/Sources/SwiftFreeApp/ContentView.swift` | 仪表盘界面 |
-| `swift-app/Sources/SwiftFreeApp/MemoryViewModel.swift` | 定时刷新状态 |
-| `swift-app/Sources/SwiftFreeApp/MemoryInfo.swift` | 与 CLI 同源的指标模型 |
-| `swift-app/scripts/build-app.sh` | 构建 `.app` 包 |
-| `swift-app/scripts/generate-icon.swift` | 从 SF Symbol 生成 `AppIcon.icns` |
-| `sample/free/` | 上游 `x free` 参考代码（当前未纳入 git） |
+| `Sources/SwiftFreeCore/MemoryInfo.swift` | 共享的 Mach/sysctl 采集与派生指标 |
+| `Sources/SwiftFreeCli/main.swift` | CLI 参数解析与循环 |
+| `Sources/SwiftFreeCli/Formatter.swift` | CLI Table、CSV、TSV 渲染 |
+| `Sources/SwiftFreeApp/ContentView.swift` | SwiftUI 仪表盘界面 |
+| `Sources/SwiftFreeApp/MemoryViewModel.swift` | 定时刷新状态 |
+| `Sources/SwiftFreeApp/SwiftFreeApp.swift` | `@main` 应用入口 |
+| `Support/Info.plist` | App Bundle 元数据与 Bundle ID |
+| `scripts/build-app.sh` | 从根 Package 构建 `.app` 包 |
+| `scripts/generate-icon.swift` | 从 SF Symbol 生成 `AppIcon.icns` |
+| `sample/free/` | 上游 `x free` 参考代码（已被 git 忽略） |
 
 ## 架构
 
@@ -45,7 +47,7 @@ macOS 内核 ───────┤
              三层表格              CSV / TSV            SwiftUI 仪表盘
 ```
 
-三个实现没有共享 package，而是有意复制这份很小的指标模型，让每个实现都能作为独立产物存在。
+Swift CLI 与 SwiftUI App 共享 `SwiftFreeCore` 库；Shell 脚本保留自己的指标实现，以维持单文件、低依赖的形态。
 
 ## 数据流
 
@@ -64,13 +66,13 @@ macOS 内核 ───────┤
 | 输出 | Table / CSV / TSV | Table / CSV / TSV | 交互式仪表盘 |
 | 循环模式 | `-s`、`-c` | `-s`、`-c` | Timer，1–10 秒 |
 | 颜色控制 | TTY + `NO_COLOR` | 仅 TTY | SwiftUI 颜色 |
-| 最低 macOS | 当前 macOS（含标准命令行工具） | 13 | 14 |
+| 最低 macOS | 当前 macOS（含标准命令行工具） | 13 | 13 |
 | 依赖 | `sysctl`、`vm_stat`、`awk`、`sed`、`grep`、`tr`、`bc` | 系统框架之外无依赖 | 系统框架之外无依赖 |
 
 ## 兼容性与范围
 
 - **仅支持 macOS。** 独立工具面向 Darwin；上游 `sample/` 里还有 Linux awk 解析器，但没有接入这些实现。
-- **没有 Linux 后端。** `swift-cli` 和 `swift-app` 都是 macOS 专用。
+- **没有 Linux 后端。** Swift CLI 和 App 都是 macOS 专用。
 - **不保存历史。** 每次输出都是某一时刻的快照；App 不保存图表或历史数据。
 - **采样并非原子。** `sysctl` 与 `vm_stat`/Mach 调用存在微小时间差，因此不同运行之间总量可能有少量漂移。
 

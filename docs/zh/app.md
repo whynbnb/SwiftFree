@@ -4,36 +4,48 @@ SwiftUI 应用 `SwiftFree` 使用与 CLI 相同的指标模型，提供实时内
 
 ## 1. 环境要求
 
-- macOS 14 或更高版本
+- macOS 13 或更高版本
 - Swift 5.9+ / Xcode Command Line Tools
 - 无第三方依赖
 
-macOS 14 的要求来自应用使用的双参数 `onChange(of:)` API 和 `Package.swift` 中的平台声明。
+Swift Package 与 Xcode 工程的部署目标均为 macOS 13。
 
 ## 2. 从源码运行
 
 ```sh
-cd swift-app
-swift build
-.build/debug/SwiftFree
+swift build --product SwiftFreeApp
+.build/debug/SwiftFreeApp
 ```
+
+或直接通过 SwiftPM 运行：
+
+```sh
+swift run SwiftFreeApp
+```
+
+使用 Xcode：
+
+```sh
+open SwiftFree.xcodeproj
+```
+
+选择 `SwiftFree` scheme 运行。
 
 ## 3. 构建 App 包
 
 ```sh
-cd swift-app
 ./scripts/build-app.sh
 open SwiftFree.app
 ```
 
 脚本会：
 
-1. 执行 `swift build -c release`。
+1. 执行 `swift build -c release --product SwiftFreeApp`。
 2. 删除已有的 `SwiftFree.app`。
 3. 创建 `Contents/MacOS` 和 `Contents/Resources`。
 4. 把 release 二进制复制为 `Contents/MacOS/SwiftFree`。
-5. 如果存在 `AppIcon.icns`，一并复制。
-6. 写入 `Contents/Info.plist`。
+5. 复制 `Support/Info.plist`。
+6. 如果存在 `AppIcon.icns` 则一并复制，并写入 `PkgInfo`。
 
 该包没有代码签名或公证，适合本地使用；对外分发可能需要签名并通过 Gatekeeper 检查。
 
@@ -41,12 +53,12 @@ open SwiftFree.app
 
 | 文件 | 职责 |
 |---|---|
-| `Sources/SwiftFreeApp/FreeApp.swift` | `@main` 入口与 `WindowGroup` |
+| `Sources/SwiftFreeApp/SwiftFreeApp.swift` | `@main` 入口与 `WindowGroup` |
 | `Sources/SwiftFreeApp/ContentView.swift` | 仪表盘分区、控件、布局 |
 | `Sources/SwiftFreeApp/MemoryViewModel.swift` | 定时刷新与发布状态 |
-| `Sources/SwiftFreeApp/MemoryInfo.swift` | Mach/sysctl 采集与派生指标 |
+| `Sources/SwiftFreeCore/MemoryInfo.swift` | 共享的 Mach/sysctl 采集与派生指标 |
 
-App 复制了一份 `MemoryInfo` 模型，而不是从 CLI target 导入，以保持两个产物相互独立。
+App 通过 `import SwiftFreeCore` 使用共享模型，不再保存第二份指标代码。
 
 ## 5. 刷新生命周期
 
@@ -131,20 +143,20 @@ compressed  original  ratio  saved
 | Key | 值 |
 |---|---|
 | `CFBundleExecutable` | `SwiftFree` |
-| `CFBundleIdentifier` | `com.swift-free.FreeApp` |
-| `CFBundleName` | `Free` |
-| `CFBundleDisplayName` | `Free` |
+| `CFBundleIdentifier` | `me.whynbnb.SwiftFree` |
+| `CFBundleName` | `SwiftFree` |
+| `CFBundleDisplayName` | `SwiftFree` |
 | `CFBundleShortVersionString` | `1.0.0` |
 | `CFBundleVersion` | `1` |
-| `LSMinimumSystemVersion` | `14.0` |
+| `LSMinimumSystemVersion` | `13.0` |
 | `NSPrincipalClass` | `NSApplication` |
 
-可执行文件和 package 名为 `SwiftFree`，但显示名和 Bundle ID 仍保留旧的 `Free` 命名。功能上无害，但属于后续版本可以清理的命名不一致。
+Bundle ID 由 app target 与 `Support/Info.plist` 共同确定，因此 SwiftPM 打包脚本和 Xcode 构建产出的身份一致。
 
 ## 9. 图标生成
 
 ```sh
-swift swift-app/scripts/generate-icon.swift
+swift scripts/generate-icon.swift
 ```
 
 脚本会：

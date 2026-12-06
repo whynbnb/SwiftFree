@@ -1,4 +1,5 @@
 import Foundation
+import SwiftFreeCore
 
 /// Output formatting for memory info — table, CSV, TSV.
 enum Formatter {
@@ -19,19 +20,6 @@ enum Formatter {
     private static let UL_OFF   = isColor ? "\u{1b}[24m"    : ""
     private static let END      = isColor ? "\u{1b}[0m"     : ""
 
-    // MARK: - Human-readable unit
-    static func human(_ kb: UInt64) -> String {
-        if kb >= 1_073_741_824 {
-            return String(format: "%.1f Ti", Double(kb) / 1_048_576.0 / 1024.0)
-        } else if kb >= 1_048_576 {
-            return String(format: "%.1f Gi", Double(kb) / 1_048_576.0)
-        } else if kb >= 1024 {
-            return String(format: "%.1f Mi", Double(kb) / 1024.0)
-        } else {
-            return "\(kb) Ki"
-}
-    }
-
     // MARK: - Right-pad helper
     private static func rpad(_ s: String, _ w: Int) -> String {
         s.count >= w ? s : s + String(repeating: " ", count: w - s.count)
@@ -42,7 +30,7 @@ enum Formatter {
 
     // MARK: - Table
     static func printTable(_ m: MemoryInfo) {
-        let h = human
+        let h = MemoryInfo.humanReadable
         let W = 10 // column width
 
         print("")
@@ -73,7 +61,7 @@ enum Formatter {
 
         // Compress header + values
         print("  \(DIM)\(rpad("", 8)) \(lpad("", W)) \(lpad("", W)) \(lpad("compressed", W)) \(lpad("original", W)) \(lpad("ratio", W)) \(lpad("saved", W)) \(lpad("", W))\(END)")
-print("  \(DIM)\(rpad("", 8)) \(lpad("", W)) \(lpad("", W)) \(lpad(h(m.compOccupiedKB), W)) \(lpad(h(m.compStoredKB), W)) \(lpad("\(m.compRatio)%", W)) \(lpad(h(m.compSavedKB), W)) \(lpad("", W))\(END)")
+        print("  \(DIM)\(rpad("", 8)) \(lpad("", W)) \(lpad("", W)) \(lpad(h(m.compOccupiedKB), W)) \(lpad(h(m.compStoredKB), W)) \(lpad("\(m.compRatio)%", W)) \(lpad(h(m.compSavedKB), W)) \(lpad("", W))\(END)")
 
         print("")
     }

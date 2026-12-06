@@ -162,7 +162,7 @@ total    = used + reusable
 - **`hw.memsize_usable` 可能不存在。** 不存在时 `hardware` 为 `0`，逻辑层无法计入硬件保留，上面的恒等式可能无法精确平衡。
 - **快照不是原子的。** sysctl 与 Mach/vm_stat 的读取时间略有差异，不同运行之间出现小幅偏差是正常的。
 - **计数器是内核分类，不是严格的应用级分区。** 例如 purgeable 页是匿名/文件页的子集，而不是独立内存池。
-- **Swift 中 `appKB` 使用无符号减法。** 如果某次快照出现 `purgeable > anonymous`，减法会触发溢出陷阱。实际很少发生，但属于健壮性边界。
+- **Swift 中 `appKB` 已做下限保护。** 如果某次快照出现 `purgeable > anonymous`，`appKB` 会回退为 `0`，而不是触发无符号减法溢出。
 - **`speculative` 不计入 `available`。** 它出现在物理层；根据它是文件页还是匿名页，会分别计入 `cache` 或 `app`。
 - **Shell 解析器依赖英文 `vm_stat` 标签。** 它面向标准 macOS 输出，不适用于本地化或重新格式化的文本。
 - **CSV/TSV 不含 `total` 和 `hardware`。** 需要占比的消费方必须自行获取总量。

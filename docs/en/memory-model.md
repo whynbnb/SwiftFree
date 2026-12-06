@@ -162,7 +162,7 @@ A ratio of `53%` means the compressor uses 53% of the original size and saves ab
 - **`hw.memsize_usable` may be absent.** On systems without it, `hardware` becomes `0`. The logic layer then cannot account for reserved memory, so the identity above may not balance exactly.
 - **Snapshots are not atomic.** Sysctl and Mach/vm_stat values are read at slightly different moments. Small differences between runs are expected.
 - **Counters are kernel categories, not a strict application-level partition.** For example, purgeable pages are a subset of anonymous/file-backed memory rather than a separate pool.
-- **`appKB` uses unsigned subtraction in Swift.** If a snapshot ever reported `purgeable > anonymous`, the subtraction would trap. In practice this does not occur, but it is a robustness edge case.
+- **`appKB` is clamped in Swift.** If a snapshot ever reported `purgeable > anonymous`, `appKB` falls back to `0` instead of trapping on unsigned subtraction.
 - **Speculative pages are not part of `available`.** They appear in the physical layer, and depending on whether they are file-backed or anonymous they contribute to `cache` or `app`.
 - **The shell parser depends on English `vm_stat` labels.** It is intended for standard macOS output, not localized or reformatted text.
 - **CSV/TSV omit `total` and `hardware`.** Consumers that need percentages must obtain the total separately or derive it from the machine.

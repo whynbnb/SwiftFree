@@ -1,7 +1,8 @@
 import Foundation
 import Combine
+import SwiftFreeCore
 
-///ViewModel that periodically collects memory statistics.
+/// View model that periodically collects memory statistics.
 @MainActor
 class MemoryViewModel: ObservableObject {
     @Published var info: MemoryInfo?

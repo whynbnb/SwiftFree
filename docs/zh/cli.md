@@ -3,7 +3,7 @@
 SwiftFree 提供两个接口一致的命令行实现：
 
 - `shell/free.sh`
-- `swift-cli` → `SwiftFreeCli`
+- 根 Package 产品 `SwiftFreeCli`
 
 两者默认输出人类可读表格，并支持扁平 CSV/TSV。
 
@@ -125,8 +125,8 @@ CSV/TSV 模式下**只有第一次输出带表头**。Table 模式每次迭代�
 ```
 
 ```sh
-cd swift-cli
-swift build -c release
+# 构建根 Package 的 CLI 产品
+swift build -c release --product SwiftFreeCli
 
 # 输出一次
 .build/release/SwiftFreeCli
@@ -170,6 +170,6 @@ Shell 脚本中，`NO_COLOR=1 ./shell/free.sh` 是强制纯文本输出的可靠
 | 参数校验 | 宽松 | 对 `-s`/`-c` 严格校验 |
 | `NO_COLOR` | 支持 | 不支持 |
 | 平台 | 带标准工具的 macOS | macOS 13+ |
-| 帮助文本 | `Usage: free.sh` | `Usage: FreeCLI`（历史命名） |
+| 帮助文本 | `Usage: free.sh` | `Usage: SwiftFreeCli` |
 
 除此之外，两者共享相同的命令行契约和输出 schema。

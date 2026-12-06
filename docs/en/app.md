@@ -4,36 +4,48 @@ The SwiftUI app, `SwiftFree`, provides a live memory dashboard built on the same
 
 ## 1. Requirements
 
-- macOS 14 or later
+- macOS 13 or later
 - Swift 5.9+ / Xcode command line tools
 - No third-party dependencies
 
-The macOS 14 requirement comes from the app's use of the two-parameter `onChange(of:)` API and its `Package.swift` platform declaration.
+Both the Swift package and the Xcode project target macOS 13.
 
 ## 2. Run from source
 
 ```sh
-cd swift-app
-swift build
-.build/debug/SwiftFree
+swift build --product SwiftFreeApp
+.build/debug/SwiftFreeApp
 ```
+
+Or run it directly through SwiftPM:
+
+```sh
+swift run SwiftFreeApp
+```
+
+For the Xcode workflow:
+
+```sh
+open SwiftFree.xcodeproj
+```
+
+Select the `SwiftFree` scheme and run.
 
 ## 3. Build an app bundle
 
 ```sh
-cd swift-app
 ./scripts/build-app.sh
 open SwiftFree.app
 ```
 
 The script:
 
-1. Runs `swift build -c release`.
+1. Runs `swift build -c release --product SwiftFreeApp`.
 2. Removes any existing `SwiftFree.app`.
 3. Creates `Contents/MacOS` and `Contents/Resources`.
 4. Copies the release binary to `Contents/MacOS/SwiftFree`.
-5. Copies `AppIcon.icns` if present.
-6. Writes `Contents/Info.plist`.
+5. Copies `Support/Info.plist`.
+6. Copies `AppIcon.icns` if present and writes `PkgInfo`.
 
 The bundle is not code-signed or notarized. It is intended for local use; distributing it may require signing and a Gatekeeper review.
 
@@ -41,12 +53,12 @@ The bundle is not code-signed or notarized. It is intended for local use; distri
 
 | File | Responsibility |
 |---|---|
-| `Sources/SwiftFreeApp/FreeApp.swift` | `@main` entry point and `WindowGroup` |
+| `Sources/SwiftFreeApp/SwiftFreeApp.swift` | `@main` entry point and `WindowGroup` |
 | `Sources/SwiftFreeApp/ContentView.swift` | Dashboard sections, controls, layout |
 | `Sources/SwiftFreeApp/MemoryViewModel.swift` | Timer-driven refresh and published state |
-| `Sources/SwiftFreeApp/MemoryInfo.swift` | Mach/sysctl collection and derived metrics |
+| `Sources/SwiftFreeCore/MemoryInfo.swift` | Shared Mach/sysctl collection and derived metrics |
 
-The app duplicates the `MemoryInfo` model rather than importing it from the CLI target. This keeps the two products independent.
+The app imports `SwiftFreeCore`; it does not carry a second copy of the metric model.
 
 ## 5. Refresh lifecycle
 
@@ -131,20 +143,20 @@ The generated `Info.plist` contains:
 | Key | Value |
 |---|---|
 | `CFBundleExecutable` | `SwiftFree` |
-| `CFBundleIdentifier` | `com.swift-free.FreeApp` |
-| `CFBundleName` | `Free` |
-| `CFBundleDisplayName` | `Free` |
+| `CFBundleIdentifier` | `me.whynbnb.SwiftFree` |
+| `CFBundleName` | `SwiftFree` |
+| `CFBundleDisplayName` | `SwiftFree` |
 | `CFBundleShortVersionString` | `1.0.0` |
 | `CFBundleVersion` | `1` |
-| `LSMinimumSystemVersion` | `14.0` |
+| `LSMinimumSystemVersion` | `13.0` |
 | `NSPrincipalClass` | `NSApplication` |
 
-The executable and package are named `SwiftFree`, while the display name and bundle identifier retain the older `Free` branding. This is harmless functionally but is a naming inconsistency worth cleaning up in a future release.
+The bundle identifier is owned by the app target and is also written into `Support/Info.plist`, so the SwiftPM bundle script and Xcode build produce the same identity.
 
 ## 9. Icon generation
 
 ```sh
-swift swift-app/scripts/generate-icon.swift
+swift scripts/generate-icon.swift
 ```
 
 The script:

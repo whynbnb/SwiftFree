@@ -1,4 +1,5 @@
 import Foundation
+import SwiftFreeCore
 
 //─── Argument Parsing ──────────────────────────────────────
 enum Format { case table, csv, tsv }
@@ -12,23 +13,33 @@ var args = Array(CommandLine.arguments.dropFirst())
 var i = 0
 while i < args.count {
     switch args[i] {
-    case "--csv":       format = .csv;i += 1
-    case "--tsv":       format = .tsv;  i += 1
-    case "--no-header": showHeader = false; i += 1
+    case "--csv":
+        format = .csv
+        i += 1
+    case "--tsv":
+        format = .tsv
+        i += 1
+    case "--no-header":
+        showHeader = false
+        i += 1
     case "-s", "--seconds":
         i += 1
         guard i < args.count, let n = Int(args[i]), n > 0 else {
-            fputs("Error: -s requires a positive integer\n", stderr); exit(1)
+            fputs("Error: -s requires a positive integer\n", stderr)
+            exit(1)
         }
-        seconds = n; i += 1
+        seconds = n
+        i += 1
     case "-c", "--count":
         i += 1
         guard i < args.count, let n = Int(args[i]), n > 0 else {
-            fputs("Error: -c requires a positive integer\n", stderr); exit(1)
+            fputs("Error: -c requires a positive integer\n", stderr)
+            exit(1)
         }
-        count = n; i += 1
+        count = n
+        i += 1
     case "-h", "--help":
-        print("Usage: FreeCLI [--csv|--tsv] [--no-header] [-s N] [-c N]")
+        print("Usage: SwiftFreeCli [--csv|--tsv] [--no-header] [-s N] [-c N]")
         print("  --csv           CSV output (flat, single line)")
         print("  --tsv           TSV output (flat, single line)")
         print("  --no-header     Suppress header in CSV/TSV")

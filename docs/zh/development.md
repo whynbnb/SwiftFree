@@ -9,13 +9,15 @@
 | macOS | 所有实现 |
 | `/bin/sh`、`sysctl`、`vm_stat`、`awk`、`sed`、`grep`、`tr`、`bc` | Shell 版本 |
 | Swift 5.9+ / Xcode Command Line Tools | CLI 与 App |
+| Xcode | 通过 `SwiftFree.xcodeproj` 开发 App |
+| XcodeGen（可选） | 从 `project.yml` 重新生成 Xcode 工程 |
 | `iconutil` | 重新生成 App 图标 |
 
 平台最低版本：
 
 - Shell：带标准命令行工具的当前 macOS。
 - Swift CLI：macOS 13。
-- Swift App：macOS 14。
+- Swift App：macOS 13。
 
 没有第三方 Swift 包。
 
@@ -28,34 +30,63 @@ chmod +x shell/free.sh
 ./shell/free.sh
 ```
 
+### Swift Package
+
+```sh
+swift build
+```
+
+这会构建 `SwiftFreeCore` 库、`SwiftFreeCli` 和 `SwiftFreeApp` 两个可执行产品。
+
 ### Swift CLI
 
 ```sh
-cd swift-cli
-swift build -c release
+swift build -c release --product SwiftFreeCli
 .build/release/SwiftFreeCli
 ```
 
 ### SwiftUI App
 
 ```sh
-cd swift-app
-swift build
-.build/debug/SwiftFree
+swift build --product SwiftFreeApp
+.build/debug/SwiftFreeApp
+```
+
+或：
+
+```sh
+swift run SwiftFreeApp
 ```
 
 ### App 包
 
 ```sh
-cd swift-app
 ./scripts/build-app.sh
 open SwiftFree.app
 ```
 
+### Xcode 工程
+
+```sh
+open SwiftFree.xcodeproj
+```
+
+命令行构建：
+
+```sh
+xcodebuild \
+  -project SwiftFree.xcodeproj \
+  -scheme SwiftFree \
+  -configuration Debug \
+  build
+```
+
+`SwiftFree` scheme 构建 App，`SwiftFreeCLI` scheme 构建命令行工具。两者都使用本地 `SwiftFreeCore` package 产品。
+
 ### App 图标
 
 ```sh
-swift swift-app/scripts/generate-icon.swift
+swift scripts/generate-icon.swift
 ```
 
 图标对直接运行二进制不是必需的，但打包 `.app` 并显示图标时需要。
@@ -72,8 +103,10 @@ swift swift-app/scripts/generate-icon.swift
 - `AppIcon.icns`
 - `AppIcon.iconset/`
 - `*.app/`
+- `xcuserdata/`
+- `sample/`
 
-因此纳入版本管理的主要是脚本、Swift 源码、package manifest 和文档。`sample/` 是上游参考代码的本地副本，当前未纳入 git。
+纳入版本管理的内容包括根 Package、Swift 源码、Shell 脚本、Xcode 工程、Support 文件、脚本和文档。`SwiftFree.xcodeproj` 由 `project.yml` 生成；修改 target 或构建设置时应同时维护两者。
 
 ## 4. Shell 实现
 
@@ -106,12 +139,13 @@ swift swift-app/scripts/generate-icon.swift
 
 | 文件 | 职责 |
 |---|---|
-| `main.swift` | 解析参数、执行循环、分发给 Formatter |
-| `MemoryInfo.swift` | 调用 `host_statistics64` 和 `sysctlbyname`，暴露派生指标 |
-| `Formatter.swift` | 渲染 Table、CSV、TSV |
+| `Sources/SwiftFreeCore/MemoryInfo.swift` | 调用 `host_statistics64` 和 `sysctlbyname`，暴露共享派生指标 |
+| `Sources/SwiftFreeCli/main.swift` | 解析参数、执行循环、分发给 Formatter |
+| `Sources/SwiftFreeCli/Formatter.swift` | 渲染 Table、CSV、TSV |
 
 实现要点：
 
+- 核心模型位于 `SwiftFreeCore`，由 CLI 和 App 共同导入。
 - 页面计数器来自 `vm_statistics64_data_t`。
 - `pageSize` 来自 `vm_kernel_page_size`。
 - 总内存来自 `ProcessInfo.processInfo.physicalMemory`。
@@ -123,14 +157,14 @@ swift swift-app/scripts/generate-icon.swift
 
 ## 6. SwiftUI App 实现
 
-- `FreeApp` 是 `@main` 入口。
+- `SwiftFreeApp` 是 `Sources/SwiftFreeApp/SwiftFreeApp.swift` 中的 `@main` 入口。
 - `ContentView` 持有 `@StateObject MemoryViewModel`。
 - `MemoryViewModel` 标记为 `@MainActor`，发布 `info` 和 `interval`。
 - `startMonitoring()` 立即刷新并创建一个重复 `Timer`。
 - `stopMonitoring()` 使 Timer 失效。
 - `updateInterval(_:)` 修改间隔，并在监控中时重启 Timer。
 - 视图通过 `onAppear`/`onDisappear` 启停监控。
-- App 使用与 CLI 相同的公式，并额外提供 `usedPercent` 和 `swapUsedPercent`。
+- App 通过 `import SwiftFreeCore` 使用与 CLI 相同的公式。
 - 界面是 `ScrollView`，包含概览、逻辑层、物理层、压缩和控制区。
 
 ## 7. 实现对比
@@ -138,15 +172,15 @@ swift swift-app/scripts/generate-icon.swift
 | 方面 | Shell | Swift CLI | SwiftUI App |
 |---|---|---|---|
 | 采集 | 文本解析 | Mach + sysctl | Mach + sysctl |
-| 模型位置 | `free.sh` 内函数 | `MemoryInfo.swift` | `MemoryInfo.swift` |
-| 共享代码 | 无 | 无 | 无 |
+| 模型位置 | `free.sh` 内函数 | `SwiftFreeCore` | `SwiftFreeCore` |
+| 共享代码 | 无 | `SwiftFreeCore` | `SwiftFreeCore` |
 | 人类格式化 | `bc` | Swift `String(format:)` | Swift `String(format:)` |
 | CSV/TSV | 支持 | 支持 | 不支持 |
 | 重复机制 | `sleep` 循环 | `Thread.sleep` 循环 | `Timer` |
 | 颜色控制 | TTY + `NO_COLOR` | 仅 TTY | SwiftUI 颜色 |
 | 采集失败处理 | 非零退出 / 解析失败 | `fatalError` | `fatalError` |
 
-这种重复是有意为独立产物服务的。未来可以抽取共享 Swift package 和等价的 Shell 规范，但当前项目优先保持简单。
+Shell 实现有意保持单文件独立；Swift 目标共享 `SwiftFreeCore`，并通过一个根 Package 和一个 Xcode 工程对外提供。
 
 ## 8. 手动验证
 
@@ -154,8 +188,8 @@ swift swift-app/scripts/generate-icon.swift
 
 ```sh
 ./shell/free.sh --csv --no-header
-(cd swift-cli && swift build -c release >/dev/null)
-swift-cli/.build/release/SwiftFreeCli --csv --no-header
+swift build -c release --product SwiftFreeCli
+.build/release/SwiftFreeCli --csv --no-header
 ```
 
 对比 21 个字段。出现小幅差异是正常的，因为两次快照时间不同，而且 Shell 与 Swift 走的是不同 API 路径。
@@ -199,7 +233,7 @@ Mach 调用返回错误。正常 macOS 上很少见。CLI 和 App 会直接终�
 
 ### 旧版 macOS 上 App 构建失败
 
-App 要求 macOS 14。可以升级系统，或降低平台版本并把双参数 `onChange(of:)` 改成旧版兼容写法。
+App 要求 macOS 13。可以升级系统，或同时降低 `Package.swift` 和 `project.yml` 中的部署目标。
 
 ### `SwiftFree.app` 无法打开
 
@@ -216,7 +250,7 @@ xattr -dr com.apple.quarantine SwiftFree.app
 `AppIcon.icns` 需要单独生成：
 
 ```sh
-swift swift-app/scripts/generate-icon.swift
+swift scripts/generate-icon.swift
 ```
 
 然后重新打包。
@@ -228,13 +262,11 @@ CSV schema 有意省略 `total` 和 `hardware`。请单独获取总内存，例�
 ## 10. 已知限制与待优化项
 
 - Shell 与 Swift CLI 的 `NO_COLOR` 行为不一致。
-- 命名遗留：`Usage: FreeCLI`、`CFBundleName`/`CFBundleDisplayName` = `Free`、Bundle ID `com.swift-free.FreeApp`。
-- `appKB = anonymousKB - purgeableKB` 存在 `UInt64` 下溢风险。
 - 没有自动化测试、CI、lint 或格式化配置。
 - App 没有历史数据、图表或导出。
 - 打包脚本没有代码签名或公证。
 - Shell 解析器依赖英文标签和 `bc`。
-- 没有共享核心库；指标公式在多个实现中重复。
+- Xcode 工程设置由 `project.yml` 生成；修改 target 后需运行 `xcodegen generate`。
 - 没有版本管理或发布自动化。
 
 ## 11. 来源与许可证

@@ -1,6 +1,7 @@
 import SwiftUI
+import SwiftFreeCore
 
-struct ContentView: View{
+struct ContentView: View {
     @StateObject private var vm = MemoryViewModel()
 
     var body: some View {
@@ -17,7 +18,7 @@ struct ContentView: View{
                 Divider()
                 // ─── Compression ──────────────────────────────
                 compressionSection
-Divider()
+                Divider()
                 // ─── Controls ─────────────────────────────────
                 controlsSection
             }
@@ -25,7 +26,7 @@ Divider()
         }
         .frame(minWidth: 600, minHeight: 500)
         .onAppear { vm.startMonitoring() }
-.onDisappear { vm.stopMonitoring() }
+        .onDisappear { vm.stopMonitoring() }
     }
 
     // MARK: - Overview
@@ -70,7 +71,7 @@ Divider()
     @ViewBuilder
     private var detailSection: some View {
         if let m = vm.info {
-VStack(alignment: .leading, spacing: 8) {
+            VStack(alignment: .leading, spacing: 8) {
                 Text("Detail (Logic Layer)").font(.headline)
                 Grid(alignment: .trailing, horizontalSpacing: 16, verticalSpacing: 4) {
                     GridRow {
@@ -90,11 +91,11 @@ VStack(alignment: .leading, spacing: 8) {
                         Text(h(m.appKB)).foregroundStyle(.red)
                         Text(h(m.purgeableKB)).foregroundStyle(.green)
                         Text(h(m.cacheKB)).foregroundStyle(.green)
-Text(h(m.availableKB)).foregroundStyle(.green)
+                        Text(h(m.availableKB)).foregroundStyle(.green)
                     }
                     .font(.system(.body, design: .monospaced))
                 }
-}
+            }
         }
     }
 
@@ -108,7 +109,7 @@ Text(h(m.availableKB)).foregroundStyle(.green)
                     GridRow {
                         Text("hardware").foregroundStyle(.secondary)
                         Text("wired").foregroundStyle(.secondary)
-Text("compressed").foregroundStyle(.secondary)
+                        Text("compressed").foregroundStyle(.secondary)
                         Text("active").foregroundStyle(.secondary)
                         Text("inactive").foregroundStyle(.secondary)
                         Text("spec").foregroundStyle(.secondary)
@@ -145,13 +146,13 @@ Text("compressed").foregroundStyle(.secondary)
                         Text("ratio").foregroundStyle(.secondary)
                         Text("saved").foregroundStyle(.secondary)
                     }
-.font(.caption)
-GridRow {
+                    .font(.caption)
+                    GridRow {
                         Text(h(m.compOccupiedKB))
                         Text(h(m.compStoredKB))
                         Text("\(m.compRatio)%")
                         Text(h(m.compSavedKB)).foregroundStyle(.green)
-    }
+                    }
                     .font(.system(.body, design: .monospaced))
                 }
             }
@@ -167,10 +168,10 @@ GridRow {
                 Text("2s").tag(2.0 as TimeInterval)
                 Text("5s").tag(5.0 as TimeInterval)
                 Text("10s").tag(10.0 as TimeInterval)
-}
+            }
             .pickerStyle(.segmented)
             .frame(width: 200)
-            .onChange(of: vm.interval) { _, newVal in
+            .onChange(of: vm.interval) { newVal in
                 vm.updateInterval(newVal)
             }
 

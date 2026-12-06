@@ -7,4 +7,6 @@ DerivedData/
 AppIcon.icns
 AppIcon.iconset/
 *.app/
+xcuserdata/
+*.xcworkspace/xcuserdata/
 sample/
