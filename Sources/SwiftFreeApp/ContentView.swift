@@ -39,6 +39,7 @@ struct ContentView: View {
     @ObservedObject var settings: AppSettings
     @Environment(\.openWindow) private var openWindow
     @State private var selection: AppSection? = .overview
+    @State private var identityFocus: MemoryIdentity = .total
 
     var body: some View {
         NavigationSplitView {
@@ -340,9 +341,44 @@ struct ContentView: View {
                 }
 
                 HStack(spacing: 20) {
-                    memCard(settings.text("Total", zh: "总量"), m.totalKB, color: .primary)
-                    memCard(settings.text("Used", zh: "已用"), m.usedKB, color: usageColor(m.usedPercent))
-                    memCard(settings.text("Reusable", zh: "可回收"), m.reusableKB, color: .green)
+                    Button {
+                        setIdentity(.total)
+                    } label: {
+                        memCard(
+                            settings.text("Total", zh: "总量"),
+                            m.totalKB,
+                            color: .primary,
+                            selected: identityFocus == .total
+                        )
+                    }
+                    .buttonStyle(.plain)
+                    .help(settings.text("Highlight the total identity", zh: "高亮总量恒等关系"))
+
+                    Button {
+                        setIdentity(.used)
+                    } label: {
+                        memCard(
+                            settings.text("Used", zh: "已用"),
+                            m.usedKB,
+                            color: usageColor(m.usedPercent),
+                            selected: identityFocus == .used
+                        )
+                    }
+                    .buttonStyle(.plain)
+                    .help(settings.text("Highlight the used identity", zh: "高亮已用恒等关系"))
+
+                    Button {
+                        setIdentity(.reusable)
+                    } label: {
+                        memCard(
+                            settings.text("Reusable", zh: "可回收"),
+                            m.reusableKB,
+                            color: .green,
+                            selected: identityFocus == .reusable
+                        )
+                    }
+                    .buttonStyle(.plain)
+                    .help(settings.text("Highlight the reusable identity", zh: "高亮可回收恒等关系"))
                 }
 
                 // Usage bar
@@ -510,31 +546,199 @@ struct ContentView: View {
     private var detailSection: some View {
         if let m = vm.info {
             VStack(alignment: .leading, spacing: 8) {
-                Text(settings.text("Detail (Logic Layer)", zh: "详情（逻辑层）")).font(.headline)
+                HStack(alignment: .center, spacing: 10) {
+                    Text(settings.text("Detail (Logic Layer)", zh: "详情（逻辑层）"))
+                        .font(.headline)
+
+                    Spacer(minLength: 12)
+
+                    Picker(
+                        settings.text("Identity", zh: "恒等关系"),
+                        selection: $identityFocus
+                    ) {
+                        ForEach(MemoryIdentity.allCases) { identity in
+                            Text(identity.title(chinese: settings.isChinese))
+                                .tag(identity)
+                        }
+                    }
+                    .pickerStyle(.segmented)
+                    .labelsHidden()
+                    .frame(width: settings.isChinese ? 260 : 300)
+                    .help(
+                        settings.text(
+                            "Highlight an identity relationship",
+                            zh: "高亮一组恒等关系"
+                        )
+                    )
+
+                    Image(systemName: "info.circle")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .help(
+                            settings.text(
+                                "Switch the picker, click a card, or click a value to highlight an identity. ≈ means the counters are sampled at slightly different moments.",
+                                zh: "切换分段控件、点击卡片或数值可高亮一组恒等关系。≈ 表示各计数器采集时间略有先后。"
+                            )
+                        )
+                }
+
+                identityEquation(m)
+
                 Grid(alignment: .trailing, horizontalSpacing: 16, verticalSpacing: 4) {
                     GridRow {
-                        Text("hardware").fontWeight(.medium).foregroundStyle(.secondary)
-                        Text("wired").fontWeight(.medium).foregroundStyle(.secondary)
-                        Text("compressed").fontWeight(.medium).foregroundStyle(.secondary)
-                        Text("app").fontWeight(.medium).foregroundStyle(.secondary)
-                        Text("purgeable").fontWeight(.medium).foregroundStyle(.secondary)
-                        Text("cache").fontWeight(.medium).foregroundStyle(.secondary)
-                        Text("available").fontWeight(.medium).foregroundStyle(.secondary)
+                        detailGridCell("hardware", value: "hardware", color: .secondary, isHeader: true)
+                        detailGridCell("wired", value: "wired", color: .secondary, isHeader: true)
+                        detailGridCell("compressed", value: "compressed", color: .secondary, isHeader: true)
+                        detailGridCell("app", value: "app", color: .secondary, isHeader: true)
+                        detailGridCell("purgeable", value: "purgeable", color: .secondary, isHeader: true)
+                        detailGridCell("cache", value: "cache", color: .secondary, isHeader: true)
+                        detailGridCell("available", value: "available", color: .secondary, isHeader: true)
                     }
-                    .font(.caption)
                     GridRow {
-                        Text(h(m.hardwareKB)).foregroundStyle(.red.opacity(0.6))
-                        Text(h(m.kernelKB)).foregroundStyle(.red)
-                        Text(h(m.compressedKB)).foregroundStyle(.red)
-                        Text(h(m.appKB)).foregroundStyle(.red)
-                        Text(h(m.purgeableKB)).foregroundStyle(.green)
-                        Text(h(m.cacheKB)).foregroundStyle(.green)
-                        Text(h(m.availableKB)).foregroundStyle(.green)
+                        detailGridCell("hardware", value: h(m.hardwareKB), color: .red.opacity(0.6), isHeader: false)
+                        detailGridCell("wired", value: h(m.kernelKB), color: .red, isHeader: false)
+                        detailGridCell("compressed", value: h(m.compressedKB), color: .red, isHeader: false)
+                        detailGridCell("app", value: h(m.appKB), color: .red, isHeader: false)
+                        detailGridCell("purgeable", value: h(m.purgeableKB), color: .green, isHeader: false)
+                        detailGridCell("cache", value: h(m.cacheKB), color: .green, isHeader: false)
+                        detailGridCell("available", value: h(m.availableKB), color: .green, isHeader: false)
                     }
-                    .font(.system(.body, design: .monospaced))
                 }
+                .animation(.easeInOut(duration: 0.18), value: identityFocus)
             }
         }
+    }
+
+    private func identityValue(_ identity: MemoryIdentity, _ m: MemoryInfo) -> UInt64 {
+        switch identity {
+        case .total: return m.totalKB
+        case .used: return m.usedKB
+        case .reusable: return m.reusableKB
+        case .available: return m.availableKB
+        }
+    }
+
+    /// A one-line equation for the selected identity, with the current value
+    /// and the same colours used by the Detail grid.
+    private func identityEquation(_ m: MemoryInfo) -> some View {
+        let identity = identityFocus
+        let terms = identity.terms(chinese: settings.isChinese)
+
+        return HStack(spacing: 4) {
+            Text(identity.title(chinese: settings.isChinese))
+                .fontWeight(.semibold)
+                .foregroundStyle(identity.color)
+
+            Text(h(identityValue(identity, m)))
+                .foregroundStyle(.primary)
+
+            Text(identity.relation)
+                .foregroundStyle(.secondary)
+
+            ForEach(Array(terms.enumerated()), id: \.offset) { index, term in
+                if index > 0 {
+                    Text("+").foregroundStyle(.tertiary)
+                }
+                Text(term.text).foregroundStyle(term.color)
+            }
+
+            Spacer(minLength: 0)
+        }
+        .font(.system(.caption, design: .monospaced))
+        .padding(.horizontal, 8)
+        .padding(.vertical, 5)
+        .background(
+            Color.primary.opacity(0.04),
+            in: RoundedRectangle(cornerRadius: 6, style: .continuous)
+        )
+        .help(
+            settings.text(
+                "The equation updates with the selected identity. Click a value in the grid to jump to its group.",
+                zh: "方程式随所选恒等关系更新；点击网格中的数值可跳到对应分组。"
+            )
+        )
+    }
+
+    private func detailGridCell(
+        _ term: String,
+        value: String,
+        color: Color,
+        isHeader: Bool
+    ) -> some View {
+        let focused = identityFocus.detailTerms.contains(term)
+        let dimmed = identityFocus.dimsDetail && !focused
+        let foreground: Color = isHeader
+            ? (focused ? identityFocus.color : .secondary)
+            : color
+
+        return Text(value)
+            .font(isHeader ? .caption : .system(.body, design: .monospaced))
+            .fontWeight(isHeader ? (focused ? .semibold : .medium) : .regular)
+            .foregroundStyle(foreground)
+            .opacity(dimmed ? 0.3 : 1)
+            .padding(.horizontal, 3)
+            .padding(.vertical, 1)
+            .background {
+                if focused {
+                    RoundedRectangle(cornerRadius: 4, style: .continuous)
+                        .fill(identityFocus.color.opacity(0.14))
+                }
+            }
+            .contentShape(Rectangle())
+            .onTapGesture { selectIdentity(for: term) }
+            .help(
+                settings.text(
+                    "Click to highlight this identity",
+                    zh: "点击高亮这组恒等关系"
+                )
+            )
+    }
+
+    private func setIdentity(_ identity: MemoryIdentity) {
+        withAnimation(.easeInOut(duration: 0.18)) {
+            identityFocus = identity
+        }
+    }
+
+    private func selectIdentity(for term: String) {
+        let target: MemoryIdentity
+        switch term {
+        case "purgeable", "cache":
+            target = .reusable
+        case "available":
+            target = .available
+        default:
+            target = .used
+        }
+
+        withAnimation(.easeInOut(duration: 0.18)) {
+            identityFocus = identityFocus == target ? .total : target
+        }
+    }
+
+    private func vmStatGridCell(
+        _ term: String,
+        value: String,
+        color: Color,
+        isHeader: Bool
+    ) -> some View {
+        let focused = identityFocus.vmStatTerms.contains(term)
+        let foreground: Color = isHeader
+            ? (focused ? identityFocus.color : .secondary)
+            : color
+
+        return Text(value)
+            .font(isHeader ? .caption : .system(.body, design: .monospaced))
+            .fontWeight(isHeader ? (focused ? .semibold : .medium) : .regular)
+            .foregroundStyle(foreground)
+            .padding(.horizontal, 3)
+            .padding(.vertical, 1)
+            .background {
+                if focused {
+                    RoundedRectangle(cornerRadius: 4, style: .continuous)
+                        .fill(identityFocus.color.opacity(0.14))
+                }
+            }
     }
 
     // MARK: - vm_stat & Compression
@@ -559,28 +763,26 @@ struct ContentView: View {
                 }
 
                 GridRow {
-                    Text("hardware").foregroundStyle(.secondary)
-                    Text("wired").foregroundStyle(.secondary)
-                    Text("compressed").foregroundStyle(.secondary)
-                    Text("active").foregroundStyle(.secondary)
-                    Text("inactive").foregroundStyle(.secondary)
-                    Text("spec").foregroundStyle(.secondary)
-                    Text("free").foregroundStyle(.secondary)
-                    Text("throt").foregroundStyle(.secondary)
+                    vmStatGridCell("hardware", value: "hardware", color: .secondary, isHeader: true)
+                    vmStatGridCell("wired", value: "wired", color: .secondary, isHeader: true)
+                    vmStatGridCell("compressed", value: "compressed", color: .secondary, isHeader: true)
+                    vmStatGridCell("active", value: "active", color: .secondary, isHeader: true)
+                    vmStatGridCell("inactive", value: "inactive", color: .secondary, isHeader: true)
+                    vmStatGridCell("spec", value: "spec", color: .secondary, isHeader: true)
+                    vmStatGridCell("free", value: "free", color: .secondary, isHeader: true)
+                    vmStatGridCell("throt", value: "throt", color: .secondary, isHeader: true)
                 }
-                .font(.caption)
 
                 GridRow {
-                    Text(h(m.hardwareKB)).foregroundStyle(.secondary)
-                    Text(h(m.wiredKB)).foregroundStyle(.secondary)
-                    Text(h(m.compOccupiedKB)).foregroundStyle(.secondary)
-                    Text(h(m.activeKB)).foregroundStyle(.secondary)
-                    Text(h(m.inactiveKB)).foregroundStyle(.secondary)
-                    Text(h(m.speculativeKB)).foregroundStyle(.secondary)
-                    Text(h(m.freeKB)).foregroundStyle(.green)
-                    Text(h(m.throttledKB)).foregroundStyle(.green)
+                    vmStatGridCell("hardware", value: h(m.hardwareKB), color: .secondary, isHeader: false)
+                    vmStatGridCell("wired", value: h(m.wiredKB), color: .secondary, isHeader: false)
+                    vmStatGridCell("compressed", value: h(m.compOccupiedKB), color: .secondary, isHeader: false)
+                    vmStatGridCell("active", value: h(m.activeKB), color: .secondary, isHeader: false)
+                    vmStatGridCell("inactive", value: h(m.inactiveKB), color: .secondary, isHeader: false)
+                    vmStatGridCell("spec", value: h(m.speculativeKB), color: .secondary, isHeader: false)
+                    vmStatGridCell("free", value: h(m.freeKB), color: .green, isHeader: false)
+                    vmStatGridCell("throt", value: h(m.throttledKB), color: .green, isHeader: false)
                 }
-                .font(.system(.body, design: .monospaced))
 
                 // The compression metrics share columns 3–6 with the vm_stat
                 // summary above so the two tables line up vertically.
@@ -608,6 +810,7 @@ struct ContentView: View {
                 }
                 .font(.system(.body, design: .monospaced))
             }
+            .animation(.easeInOut(duration: 0.18), value: identityFocus)
         }
     }
 
@@ -1542,7 +1745,7 @@ struct ContentView: View {
         MemoryInfo.humanReadable(kb)
     }
 
-    private func memCard(_ label: String, _ kb: UInt64, color: Color) -> some View {
+    private func memCard(_ label: String, _ kb: UInt64, color: Color, selected: Bool = false) -> some View {
         VStack(spacing: 4) {
             Text(label).font(.caption).foregroundStyle(.secondary)
             Text(h(kb))
@@ -1557,7 +1760,10 @@ struct ContentView: View {
         )
         .overlay(
             RoundedRectangle(cornerRadius: 8, style: .continuous)
-                .strokeBorder(Color.primary.opacity(0.08), lineWidth: 1)
+                .strokeBorder(
+                    selected ? Color.accentColor : Color.primary.opacity(0.08),
+                    lineWidth: selected ? 2 : 1
+                )
         )
     }
 

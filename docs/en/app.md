@@ -59,6 +59,7 @@ The bundle is not code-signed or notarized. It is intended for local use; distri
 | `Sources/SwiftFreeApp/MemoryPressure+App.swift` | Memory-pressure colours, menu bar tint, and localized level titles |
 | `Sources/SwiftFreeApp/StateExport.swift` | JSON export schema for the current memory and process snapshot |
 | `Sources/SwiftFreeApp/ContentView.swift` | Sidebar/detail split view and dashboard sections |
+| `Sources/SwiftFreeApp/MemoryIdentity.swift` | Identity groups used by the Detail picker and column highlighting |
 | `Sources/SwiftFreeApp/MemoryViewModel.swift` | Timer-driven refresh, lock state, process-list collection, and published snapshot |
 | `Sources/SwiftFreeApp/SettingsView.swift` | Settings window: appearance, language, display switches, process count, menu bar |
 | `Sources/SwiftFreeApp/AboutView.swift` | About window: icon, version, link, MIT notice |
@@ -125,6 +126,8 @@ hardware  wired  compressed  app  purgeable  cache  available
 ```
 
 Non-reclaimable values use red tones; reclaimable values use green.
+
+The segmented control next to the heading switches the identity between `Total`, `Used`, `Reusable`, and `Available`. The equation strip shows the current value and its terms, while the grid highlights the matching columns and dims the rest. Selecting `Available` also highlights `free` and `throt` in the vm_stat summary. Clicking the `Total`, `Used`, or `Reusable` card above, or any value in the grid, selects the same identities; clicking a grid value again returns to `Total`. `≈` means the counters are sampled at slightly different moments.
 
 ### Processes
 

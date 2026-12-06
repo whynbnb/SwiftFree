@@ -170,6 +170,10 @@ struct HelpView: View {
                     "Usage bars are green up to 50%, yellow to 80%, then red. Process rows step through green, orange, purple, and red at 100 MiB, 500 MiB, and 1 GiB.",
                     "使用率条在 50% 以内为绿色，50–80% 为黄色，之后转红。进程行在 100 MiB、500 MiB 和 1 GiB 处依次变为绿、橙、紫、红。"
                 )
+                bullet(
+                    "In Detail, switch the identity picker, click a value, or click the Total / Used / Reusable card to show its equation and highlight the matching columns.",
+                    "在 Detail 中切换恒等关系分段控件、点击数值，或点击概览中的总量 / 已用 / 可回收卡片，即可显示对应方程并高亮相关列。"
+                )
             }
 
             callout(

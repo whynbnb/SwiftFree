@@ -59,6 +59,7 @@ open build/SwiftFree.app
 | `Sources/SwiftFreeApp/MemoryPressure+App.swift` | 内存压力配色、菜单栏着色与本地化等级名称 |
 | `Sources/SwiftFreeApp/StateExport.swift` | 当前内存与进程快照的 JSON 导出结构 |
 | `Sources/SwiftFreeApp/ContentView.swift` | 左右分栏与仪表盘分区 |
+| `Sources/SwiftFreeApp/MemoryIdentity.swift` | Detail 分段控件与列高亮使用的恒等关系分组 |
 | `Sources/SwiftFreeApp/MemoryViewModel.swift` | 定时刷新、锁定状态、进程列表采集与发布快照 |
 | `Sources/SwiftFreeApp/SettingsView.swift` | 设置窗口：外观、语言、显示开关、进程数量、菜单栏 |
 | `Sources/SwiftFreeApp/AboutView.swift` | 关于窗口：图标、版本、链接、MIT 说明 |
@@ -125,6 +126,8 @@ hardware  wired  compressed  app  purgeable  cache  available
 ```
 
 不可回收项使用红色系，可回收项使用绿色。
+
+标题右侧的分段控件可在 `总量`、`已用`、`可回收`、`可用` 之间切换恒等关系。切换后，方程条会显示当前数值与构成项，网格高亮相关列并淡化其他列；选择 `可用` 还会同步高亮 `vm_stat` 摘要中的 `free` 与 `throt`。点击概览中的 `总量` / `已用` / `可回收` 卡片，或点击网格中的任一数值，也可切换到对应关系；再次点击网格数值回到 `总量`。`≈` 表示各计数器采样时间略有先后，允许近似。
 
 ### 进程
 
