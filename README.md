@@ -10,7 +10,7 @@ A macOS memory usage viewer, extracted from [`x free`](https://github.com/x-cmd/
 
 - **Shell** — single-file script, no build step
 - **Swift CLI** — native Mach API, script-friendly
-- **SwiftUI app** — live memory dashboard
+- **SwiftUI app** — live memory dashboard with menu bar readout and frosted-glass window
 
 [中文](README.cn.md) · [Full documentation](docs/en/README.md)
 

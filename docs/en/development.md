@@ -161,14 +161,17 @@ Implementation notes:
 ## 6. SwiftUI app implementation
 
 - `SwiftFreeApp` is the `@main` entry point in `Sources/SwiftFreeApp/SwiftFreeApp.swift`.
-- `ContentView` owns a `@StateObject MemoryViewModel`.
-- `MemoryViewModel` is `@MainActor` and publishes `info` and `interval`.
+- `AppDelegate` owns the single `MemoryViewModel` and the `StatusBarController`.
+- The app delegate starts monitoring at launch; no view controls the timer lifecycle.
+- `MemoryViewModel` is `@MainActor` and publishes `info`, `interval`, `isLocked`, and `lastUpdated`.
 - `startMonitoring()` refreshes immediately and schedules a repeating `Timer`.
-- `stopMonitoring()` invalidates the timer.
-- `updateInterval(_:)` changes the interval and restarts the timer when active.
-- The view uses `onAppear`/`onDisappear` to start and stop monitoring.
+- `setLocked(_:)` invalidates or restarts the timer; `refresh()` still works while locked.
+- `updateInterval(_:)` changes the interval and restarts the timer when monitoring and unlocked.
+- `StatusBarController` builds an `NSStatusItem` with a usage title and an `NSMenu` containing the folded interval submenu, lock, and refresh actions.
+- The window toolbar also exposes the interval as a compact timer menu, so it remains reachable when the status item is hidden.
 - The app imports `SwiftFreeCore` and uses the same formulas as the CLI.
-- The UI is a `ScrollView` with separate overview, detail, physical, compression, and control sections.
+- The UI is a `NavigationSplitView` with a sidebar and a detail `ScrollView` containing the overview, detail, physical, and compression sections.
+- `VisualEffectView` supplies the frosted-glass background and `WindowConfigurator` makes the window transparent.
 
 ## 7. Implementation comparison
 

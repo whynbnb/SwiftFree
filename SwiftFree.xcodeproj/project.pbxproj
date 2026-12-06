@@ -13,6 +13,8 @@
 		A740867627FA8908DAE8DCFF /* AboutView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 00439551EE7DD64F5D7679D3 /* AboutView.swift */; };
 		B2A07BD506F69CDED2A11819 /* main.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2A2185B76ECE51B36E317000 /* main.swift */; };
 		B801C361E2B0128954E61F32 /* MemoryViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2F292544CD22E2A170D82F0C /* MemoryViewModel.swift */; };
+		D01726F5729791F93CCA7BB9 /* VisualEffectView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C247440230AB5CDC8E417B8E /* VisualEffectView.swift */; };
+		D0616E161E369DF5D6C4008C /* StatusBarController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8BCC128BC17A51D44DEBF692 /* StatusBarController.swift */; };
 		D6326DD5F08F3643AC2B9251 /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BEA91699B7209BD06FD8A017 /* ContentView.swift */; };
 		E90AC9B0045322A716446052 /* SwiftFreeCore in Frameworks */ = {isa = PBXBuildFile; productRef = 0E790409F23D3E612DCB37D4 /* SwiftFreeCore */; };
 		F32C72346BD94E32BCCC6727 /* SwiftFreeApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 421E489EE5BB40AFAEA0DB56 /* SwiftFreeApp.swift */; };
@@ -29,10 +31,12 @@
 		49DA65D7529128DAF271A70B /* project.yml */ = {isa = PBXFileReference; lastKnownFileType = text.yaml; path = project.yml; sourceTree = "<group>"; };
 		63934434FA9BA5B70C1E0E57 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
 		871284ADA0F01D1AF63238B2 /* Package.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Package.swift; sourceTree = "<group>"; };
+		8BCC128BC17A51D44DEBF692 /* StatusBarController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StatusBarController.swift; sourceTree = "<group>"; };
 		950F1079D7A2B4FDB991E535 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		AAD54072934418B75944B1DD /* SwiftFree */ = {isa = PBXFileReference; lastKnownFileType = folder; name = SwiftFree; path = .; sourceTree = SOURCE_ROOT; };
 		BBB9258EAABBF6DBC4567E90 /* generate-icon.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "generate-icon.swift"; sourceTree = "<group>"; };
 		BEA91699B7209BD06FD8A017 /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
+		C247440230AB5CDC8E417B8E /* VisualEffectView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VisualEffectView.swift; sourceTree = "<group>"; };
 		D976A24BAD49A202B4909153 /* SwiftFreeCLI */ = {isa = PBXFileReference; includeInIndex = 0; path = SwiftFreeCLI; sourceTree = BUILT_PRODUCTS_DIR; };
 		DA73F5C4FD303B925D4BB437 /* SwiftFree.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = SwiftFree.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		E492F902BA0D37862B04080E /* AppIconSource.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = AppIconSource.png; sourceTree = "<group>"; };
@@ -138,7 +142,9 @@
 				00439551EE7DD64F5D7679D3 /* AboutView.swift */,
 				BEA91699B7209BD06FD8A017 /* ContentView.swift */,
 				2F292544CD22E2A170D82F0C /* MemoryViewModel.swift */,
+				8BCC128BC17A51D44DEBF692 /* StatusBarController.swift */,
 				421E489EE5BB40AFAEA0DB56 /* SwiftFreeApp.swift */,
+				C247440230AB5CDC8E417B8E /* VisualEffectView.swift */,
 				4A8FD612B4BD4CCF2D26E694 /* Resources */,
 			);
 			path = SwiftFreeApp;
@@ -262,7 +268,9 @@
 				A740867627FA8908DAE8DCFF /* AboutView.swift in Sources */,
 				D6326DD5F08F3643AC2B9251 /* ContentView.swift in Sources */,
 				B801C361E2B0128954E61F32 /* MemoryViewModel.swift in Sources */,
+				D0616E161E369DF5D6C4008C /* StatusBarController.swift in Sources */,
 				F32C72346BD94E32BCCC6727 /* SwiftFreeApp.swift in Sources */,
+				D01726F5729791F93CCA7BB9 /* VisualEffectView.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

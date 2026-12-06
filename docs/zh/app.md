@@ -53,10 +53,12 @@ open build/SwiftFree.app
 
 | 文件 | 职责 |
 |---|---|
-| `Sources/SwiftFreeApp/SwiftFreeApp.swift` | `@main` 入口、窗口场景、应用菜单命令 |
+| `Sources/SwiftFreeApp/SwiftFreeApp.swift` | `@main` 入口、共享监视器、窗口场景、应用菜单命令 |
+| `Sources/SwiftFreeApp/StatusBarController.swift` | 菜单栏状态项、间隔子菜单、锁定与刷新操作 |
+| `Sources/SwiftFreeApp/ContentView.swift` | 左右分栏与仪表盘分区 |
+| `Sources/SwiftFreeApp/MemoryViewModel.swift` | 定时刷新、锁定状态与发布快照 |
+| `Sources/SwiftFreeApp/VisualEffectView.swift` | 玻璃背景与透明窗口配置 |
 | `Sources/SwiftFreeApp/AboutView.swift` | 关于窗口：图标、版本、链接、MIT 说明 |
-| `Sources/SwiftFreeApp/ContentView.swift` | 仪表盘分区、控件、布局 |
-| `Sources/SwiftFreeApp/MemoryViewModel.swift` | 定时刷新与发布状态 |
 | `Sources/SwiftFreeCore/MemoryInfo.swift` | 共享的 Mach/sysctl 采集与派生指标 |
 
 App 通过 `import SwiftFreeCore` 使用共享模型，不再保存第二份指标代码。
@@ -64,29 +66,40 @@ App 通过 `import SwiftFreeCore` 使用共享模型，不再保存第二份指�
 ## 5. 刷新生命周期
 
 ```text
-ContentView.onAppear
+AppDelegate.applicationDidFinishLaunching
     → MemoryViewModel.startMonitoring()
         → 立即 refresh()
         → Timer.scheduledTimer(按 interval 重复)
             → 在主 actor 上 refresh()
 
-ContentView.onDisappear
-    → MemoryViewModel.stopMonitoring()
-        → timer.invalidate()
+锁定
+    → timer.invalidate()
+    → 保留当前快照
+
+解锁
+    → refresh()
+    → 按当前间隔重启 Timer
 ```
 
 细节：
 
+- AppDelegate 持有唯一的 `MemoryViewModel`；主窗口与菜单栏共享同一份快照。
 - 默认刷新间隔为 **2 秒**。
-- 选择器提供 **1、2、5、10 秒**。
-- 修改间隔会通过 `updateInterval(_:)` 重启 Timer。
-- “Refresh Now” 直接调用 `refresh()`。
-- 所选间隔不会跨启动保存。
+- 菜单栏子菜单和窗口标题栏的计时器菜单都提供 **1、2、5、10 秒**。
+- 修改间隔会通过 `updateInterval(_:)` 在监控运行且未锁定时重启 Timer。
+- “Refresh Now” 直接调用 `refresh()`，锁定状态下也可手动刷新。
+- 锁定会暂停自动刷新，但不清空当前数值。
+- 所选间隔与锁定状态不会跨启动保存。
 - `MemoryViewModel` 标记为 `@MainActor`，采集在主 actor 上执行。
 
 ## 6. 界面结构
 
-窗口是一个纵向 `ScrollView`，最小尺寸 `600 × 500`，窗口大小随内容调整。
+主窗口使用左右两栏 `NavigationSplitView`，最小尺寸 `720 × 520`，窗口大小随内容调整。
+
+- **左侧栏**：分区列表。当前只有 `Overview` 一项，后续新增监控项时扩展 `AppSection` 即可。
+- **右侧详情**：纵向 `ScrollView`，承载下面的仪表盘分区。
+
+窗口支持玻璃效果：`VisualEffectView` 通过 `NSVisualEffectView`（`.underWindowBackground`、`.behindWindow`）采样桌面背景，`WindowConfigurator` 将窗口设为透明并让内容延伸到标题栏下。概览卡片使用 `.ultraThinMaterial` 和细边框。
 
 ### Memory Overview
 
@@ -120,10 +133,27 @@ hardware  wired  compressed  active  inactive  spec  free  throt
 compressed  original  ratio  saved
 ```
 
-### 控件
+### 工具栏与菜单栏
 
-- 分段式间隔选择器：1s / 2s / 5s / 10s。
-- “Refresh Now” 按钮。
+刷新间隔有两个入口：
+
+**菜单栏状态项**
+
+- 显示内存芯片图标和当前已用百分比，例如 `84%`。
+- 点击后显示菜单和使用情况摘要。
+- **Refresh Interval** 子菜单提供 `1 second`、`2 seconds`、`5 seconds`、`10 seconds`，当前值带勾选。
+- 同一个菜单还提供 **Refresh Now**、**Lock Updates**、**Open SwiftFree**、**About SwiftFree** 和 **Quit SwiftFree**。
+
+**窗口标题栏**
+
+- 紧凑的计时器菜单显示当前间隔，例如 `2s`。
+- 展开后列出 `1 second`、`2 seconds`、`5 seconds`、`10 seconds`，当前值带勾选。
+- 即使菜单栏状态项被菜单栏管理工具隐藏，也能在窗口内切换间隔。
+
+窗口工具栏还包含：
+
+- **Lock**：暂停自动刷新，并在概览标题旁显示 `Locked` 标记，用于固定当前数值。
+- **Refresh Now**：立即采集一次最新快照。
 
 ### 关于窗口
 
@@ -188,8 +218,9 @@ Xcode 通过 `ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon` 编译该资源目�
 ## 10. 当前限制
 
 - 没有历史记录、图表或数据导出。
-- 没有菜单栏常驻或通知。
-- 不保存设置。
+- 没有通知。
+- 不保存设置；刷新间隔和锁定状态在启动时重置。
+- 第三方菜单栏管理工具可能隐藏状态项，需要在对应工具中允许显示。
 - App 内没有 CSV/TSV 导出。
 - `MemoryInfo.collect()` 在 `host_statistics64` 失败时调用 `fatalError`，没有应用内恢复路径。
 - 没有测试、沙盒权限、签名或公证配置。

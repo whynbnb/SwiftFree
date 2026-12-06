@@ -53,10 +53,12 @@ The bundle is not code-signed or notarized. It is intended for local use; distri
 
 | File | Responsibility |
 |---|---|
-| `Sources/SwiftFreeApp/SwiftFreeApp.swift` | `@main` entry point, window scenes, app menu command |
+| `Sources/SwiftFreeApp/SwiftFreeApp.swift` | `@main` entry point, shared monitor, window scenes, app menu command |
+| `Sources/SwiftFreeApp/StatusBarController.swift` | Menu bar status item, interval submenu, lock and refresh actions |
+| `Sources/SwiftFreeApp/ContentView.swift` | Sidebar/detail split view and dashboard sections |
+| `Sources/SwiftFreeApp/MemoryViewModel.swift` | Timer-driven refresh, lock state, and published snapshot |
+| `Sources/SwiftFreeApp/VisualEffectView.swift` | Frosted-glass window background and transparent-window setup |
 | `Sources/SwiftFreeApp/AboutView.swift` | About window: icon, version, link, MIT notice |
-| `Sources/SwiftFreeApp/ContentView.swift` | Dashboard sections, controls, layout |
-| `Sources/SwiftFreeApp/MemoryViewModel.swift` | Timer-driven refresh and published state |
 | `Sources/SwiftFreeCore/MemoryInfo.swift` | Shared Mach/sysctl collection and derived metrics |
 
 The app imports `SwiftFreeCore`; it does not carry a second copy of the metric model.
@@ -64,29 +66,40 @@ The app imports `SwiftFreeCore`; it does not carry a second copy of the metric m
 ## 5. Refresh lifecycle
 
 ```text
-ContentView.onAppear
+AppDelegate.applicationDidFinishLaunching
     → MemoryViewModel.startMonitoring()
         → refresh() immediately
         → Timer.scheduledTimer(every interval)
             → refresh() on the main actor
 
-ContentView.onDisappear
-    → MemoryViewModel.stopMonitoring()
-        → timer.invalidate()
+Lock
+    → timer.invalidate()
+    → last snapshot stays on screen
+
+Unlock
+    → refresh()
+    → timer restarts with the selected interval
 ```
 
 Details:
 
+- The app delegate owns one `MemoryViewModel`; the window and the menu bar item observe the same snapshot for the whole process lifetime.
 - The default interval is **2 seconds**.
-- The picker offers **1, 2, 5, and 10 seconds**.
-- Changing the interval restarts the timer through `updateInterval(_:)`.
-- “Refresh Now” calls `refresh()` directly.
-- The selected interval is not persisted across launches.
+- The menu bar submenu and the header timer menu offer **1, 2, 5, and 10 seconds**.
+- Changing the interval restarts the timer through `updateInterval(_:)` when monitoring is active and unlocked.
+- “Refresh Now” calls `refresh()` directly, even while locked.
+- Locking pauses automatic refresh without clearing the current values.
+- The selected interval and lock state are not persisted across launches.
 - `MemoryViewModel` is marked `@MainActor`; collection runs on the main actor.
 
 ## 6. UI structure
 
-The window is a vertical `ScrollView` with a minimum size of `600 × 500` and content-size-based window resizability.
+The main window uses a two-column `NavigationSplitView` with a minimum size of `720 × 520` and content-size-based window resizability.
+
+- **Sidebar** — section list. It currently contains one entry, `Overview`; new monitors can be added as additional `AppSection` cases.
+- **Detail** — a vertical `ScrollView` with the dashboard sections below.
+
+The window uses a frosted-glass background: `VisualEffectView` samples the desktop with `NSVisualEffectView` (`.underWindowBackground`, `.behindWindow`), while `WindowConfigurator` makes the window transparent and extends the content under the title bar. Summary cards use `.ultraThinMaterial` with a subtle border.
 
 ### Memory Overview
 
@@ -120,10 +133,27 @@ A grid showing:
 compressed  original  ratio  saved
 ```
 
-### Controls
+### Toolbar and menu bar
 
-- Segmented interval picker: 1s / 2s / 5s / 10s.
-- “Refresh Now” button.
+The refresh interval is available in two places:
+
+**Menu bar status item**
+
+- Shows the memory-chip icon and the current used percentage, for example `84%`.
+- Clicking it opens a menu with a live usage summary.
+- **Refresh Interval** is a submenu with `1 second`, `2 seconds`, `5 seconds`, and `10 seconds`; the active value has a checkmark.
+- The same menu provides **Refresh Now**, **Lock Updates**, **Open SwiftFree**, **About SwiftFree**, and **Quit SwiftFree**.
+
+**Window header**
+
+- A compact timer menu shows the active interval, for example `2s`.
+- Opening it lists `1 second`, `2 seconds`, `5 seconds`, and `10 seconds` with a checkmark on the active value.
+- This keeps the interval reachable even when the menu bar item is hidden by a menu bar manager.
+
+The window toolbar also contains:
+
+- **Lock** — pauses the automatic refresh timer and shows a `Locked` badge next to the overview heading. Use it to freeze the current values.
+- **Refresh Now** — collects a fresh snapshot immediately.
 
 ### About window
 
@@ -188,8 +218,9 @@ The asset catalog and source image are tracked in git. There is no longer a root
 ## 10. Current limitations
 
 - No history, charts, or data export.
-- No menu-bar extra or notifications.
-- No persisted settings.
+- No notifications.
+- No persisted settings; the interval and lock state reset on launch.
+- Third-party menu bar managers can hide the status item until it is allowed in their settings.
 - No CSV/TSV export in the app.
 - `MemoryInfo.collect()` calls `fatalError` if `host_statistics64` fails; there is no in-app recovery path.
 - The app has no tests, sandbox entitlements, signing, or notarization configuration.

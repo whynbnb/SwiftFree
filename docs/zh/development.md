@@ -161,14 +161,17 @@ swift scripts/generate-icon.swift
 ## 6. SwiftUI App 实现
 
 - `SwiftFreeApp` 是 `Sources/SwiftFreeApp/SwiftFreeApp.swift` 中的 `@main` 入口。
-- `ContentView` 持有 `@StateObject MemoryViewModel`。
-- `MemoryViewModel` 标记为 `@MainActor`，发布 `info` 和 `interval`。
+- `AppDelegate` 持有唯一的 `MemoryViewModel` 和 `StatusBarController`。
+- App 启动时由 AppDelegate 开始监控，视图不再控制 Timer 生命周期。
+- `MemoryViewModel` 标记为 `@MainActor`，发布 `info`、`interval`、`isLocked`、`lastUpdated`。
 - `startMonitoring()` 立即刷新并创建一个重复 `Timer`。
-- `stopMonitoring()` 使 Timer 失效。
-- `updateInterval(_:)` 修改间隔，并在监控中时重启 Timer。
-- 视图通过 `onAppear`/`onDisappear` 启停监控。
+- `setLocked(_:)` 暂停或重启 Timer；锁定期间 `refresh()` 仍可手动刷新。
+- `updateInterval(_:)` 修改间隔，并在监控中且未锁定时重启 Timer。
+- `StatusBarController` 创建 `NSStatusItem`，标题显示使用率，`NSMenu` 中折叠间隔子菜单、锁定与刷新操作。
+- 窗口标题栏也提供紧凑的间隔计时器菜单，状态项被隐藏时仍可切换。
 - App 通过 `import SwiftFreeCore` 使用与 CLI 相同的公式。
-- 界面是 `ScrollView`，包含概览、逻辑层、物理层、压缩和控制区。
+- 界面是 `NavigationSplitView`，左侧为侧边栏，右侧 `ScrollView` 包含概览、逻辑层、物理层、压缩分区。
+- `VisualEffectView` 提供玻璃背景，`WindowConfigurator` 将窗口设为透明。
 
 ## 7. 实现对比
 

@@ -23,8 +23,10 @@ SwiftFree 是一个 macOS 内存使用查看工具。它把内核的原始虚拟
 | `Sources/SwiftFreeCore/MemoryInfo.swift` | 共享的 Mach/sysctl 采集与派生指标 |
 | `Sources/SwiftFreeCli/main.swift` | CLI 参数解析与循环 |
 | `Sources/SwiftFreeCli/Formatter.swift` | CLI Table、CSV、TSV 渲染 |
-| `Sources/SwiftFreeApp/ContentView.swift` | SwiftUI 仪表盘界面 |
-| `Sources/SwiftFreeApp/MemoryViewModel.swift` | 定时刷新状态 |
+| `Sources/SwiftFreeApp/ContentView.swift` | 左右分栏与仪表盘界面 |
+| `Sources/SwiftFreeApp/MemoryViewModel.swift` | 定时刷新与锁定状态 |
+| `Sources/SwiftFreeApp/StatusBarController.swift` | 菜单栏读数、间隔子菜单、锁定与刷新操作 |
+| `Sources/SwiftFreeApp/VisualEffectView.swift` | 玻璃窗口背景 |
 | `Sources/SwiftFreeApp/SwiftFreeApp.swift` | `@main` 应用入口与窗口场景 |
 | `Sources/SwiftFreeApp/AboutView.swift` | 关于窗口与应用菜单集成 |
 | `Sources/SwiftFreeApp/Resources/Assets.xcassets` | Xcode App 图标资源目录 |
@@ -58,7 +60,7 @@ Swift CLI 与 SwiftUI App 共享 `SwiftFreeCore` 库；Shell 脚本保留自己�
 2. **归一化**：按内核页大小把页面数换算成 KB。
 3. **派生**：计算 `hardware`、`app`、`cache`、`available`、`reusable`、`used` 等面向用户的指标。
 4. **渲染**：输出 Table、CSV、TSV 或 SwiftUI 视图。
-5. **重复**：CLI 通过 `-s`/`-c` 循环；App 通过 Timer 定时刷新。
+5. **重复**：CLI 通过 `-s`/`-c` 循环；App 通过 Timer 定时刷新，窗口或菜单栏可暂停并手动刷新。
 
 ## 三种实现对比
 

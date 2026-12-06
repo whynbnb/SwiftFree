@@ -23,8 +23,10 @@ The project is a standalone extraction of the `x free` module from [`x-cmd`](htt
 | `Sources/SwiftFreeCore/MemoryInfo.swift` | Shared Mach/sysctl collection and derived metrics |
 | `Sources/SwiftFreeCli/main.swift` | CLI argument parsing and repeat loop |
 | `Sources/SwiftFreeCli/Formatter.swift` | CLI table, CSV, and TSV rendering |
-| `Sources/SwiftFreeApp/ContentView.swift` | SwiftUI dashboard UI |
-| `Sources/SwiftFreeApp/MemoryViewModel.swift` | Timer-driven refresh state |
+| `Sources/SwiftFreeApp/ContentView.swift` | Sidebar/detail split view and dashboard UI |
+| `Sources/SwiftFreeApp/MemoryViewModel.swift` | Timer-driven refresh and lock state |
+| `Sources/SwiftFreeApp/StatusBarController.swift` | Menu bar readout, interval submenu, lock and refresh actions |
+| `Sources/SwiftFreeApp/VisualEffectView.swift` | Frosted-glass window background |
 | `Sources/SwiftFreeApp/SwiftFreeApp.swift` | `@main` app entry point and scenes |
 | `Sources/SwiftFreeApp/AboutView.swift` | About window and app menu integration |
 | `Sources/SwiftFreeApp/Resources/Assets.xcassets` | Xcode app icon asset catalog |
@@ -58,7 +60,7 @@ The Swift CLI and SwiftUI app share the `SwiftFreeCore` library. The shell scrip
 2. **Normalize** pages to KB using the kernel page size.
 3. **Derive** human-oriented metrics such as `hardware`, `app`, `cache`, `available`, `reusable`, and `used`.
 4. **Render** the result as a table, CSV, TSV, or SwiftUI view.
-5. **Repeat** when requested: the CLI loops on `-s`/`-c`; the app refreshes on a timer.
+5. **Repeat** when requested: the CLI loops on `-s`/`-c`; the app refreshes on a timer, which the window or menu bar can pause and refresh manually.
 
 ## Three implementations at a glance
 

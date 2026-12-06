@@ -1,10 +1,104 @@
 import SwiftUI
 import SwiftFreeCore
 
+/// Sidebar sections of the main window.
+///
+/// New monitors can be added as additional cases; the split view and the
+/// sidebar list pick them up automatically.
+enum AppSection: String, CaseIterable, Identifiable {
+    case overview
+
+    var id: String { rawValue }
+
+    var title: String {
+        switch self {
+        case .overview: return "Overview"
+        }
+    }
+
+    var systemImage: String {
+        switch self {
+        case .overview: return "gauge"
+        }
+    }
+}
+
 struct ContentView: View {
-    @StateObject private var vm = MemoryViewModel()
+    @ObservedObject var vm: MemoryViewModel
+    @State private var selection: AppSection? = .overview
 
     var body: some View {
+        NavigationSplitView {
+            List(AppSection.allCases, selection: $selection) { section in
+                Label(section.title, systemImage: section.systemImage)
+                    .tag(section)
+            }
+            .listStyle(.sidebar)
+            .navigationSplitViewColumnWidth(min: 160, ideal: 180, max: 240)
+        } detail: {
+            detailView
+        }
+        .background {
+            VisualEffectView(material: .underWindowBackground)
+                .ignoresSafeArea()
+        }
+        .background(WindowConfigurator())
+        .frame(minWidth: 720, minHeight: 520)
+        .toolbar {
+            ToolbarItem(placement: .primaryAction) {
+                Menu {
+                    ForEach([1.0, 2.0, 5.0, 10.0], id: \.self) { value in
+                        Button {
+                            vm.updateInterval(value)
+                        } label: {
+                            if vm.interval == value {
+                                Label(intervalMenuTitle(value), systemImage: "checkmark")
+                            } else {
+                                Text(intervalMenuTitle(value))
+                            }
+                        }
+                    }
+                } label: {
+                    Label(intervalShortTitle(vm.interval), systemImage: "timer")
+                        .labelStyle(.titleAndIcon)
+                }
+                .help("Refresh interval")
+            }
+
+            ToolbarItem(placement: .primaryAction) {
+                Button {
+                    vm.toggleLock()
+                } label: {
+                    Label(
+                        vm.isLocked ? "Unlock" : "Lock",
+                        systemImage: vm.isLocked ? "lock.fill" : "lock.open"
+                    )
+                }
+                .help(vm.isLocked ? "Resume automatic refresh" : "Pause automatic refresh")
+            }
+
+            ToolbarItem(placement: .primaryAction) {
+                Button {
+                    vm.refresh()
+                } label: {
+                    Label("Refresh Now", systemImage: "arrow.clockwise")
+                }
+                .help("Refresh now")
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var detailView: some View {
+        switch selection ?? .overview {
+        case .overview:
+            dashboard
+        }
+    }
+
+    // MARK: - Dashboard
+
+    private var dashboard: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
                 // ─── Overview ──────────────────────────────────
@@ -18,15 +112,9 @@ struct ContentView: View {
                 Divider()
                 // ─── Compression ──────────────────────────────
                 compressionSection
-                Divider()
-                // ─── Controls ─────────────────────────────────
-                controlsSection
             }
             .padding()
         }
-        .frame(minWidth: 600, minHeight: 500)
-        .onAppear { vm.startMonitoring() }
-        .onDisappear { vm.stopMonitoring() }
     }
 
     // MARK: - Overview
@@ -34,7 +122,15 @@ struct ContentView: View {
     private var overviewSection: some View {
         if let m = vm.info {
             VStack(alignment: .leading, spacing: 12) {
-                Text("Memory Overview").font(.headline)
+                HStack(alignment: .firstTextBaseline) {
+                    Text("Memory Overview").font(.headline)
+                    Spacer()
+                    if vm.isLocked {
+                        Label("Locked", systemImage: "lock.fill")
+                            .font(.caption)
+                            .foregroundStyle(.orange)
+                    }
+                }
 
                 HStack(spacing: 20) {
                     memCard("Total", m.totalKB, color: .primary)
@@ -47,7 +143,7 @@ struct ContentView: View {
                     let pct = min(m.usedPercent / 100.0, 1.0)
                     ZStack(alignment: .leading) {
                         RoundedRectangle(cornerRadius: 4)
-                            .fill(Color.gray.opacity(0.2))
+                            .fill(Color.primary.opacity(0.1))
                         RoundedRectangle(cornerRadius: 4)
                             .fill(usageColor(m.usedPercent))
                             .frame(width: geo.size.width * pct)
@@ -159,31 +255,15 @@ struct ContentView: View {
         }
     }
 
-    // MARK: - Controls
-    private var controlsSection: some View {
-        HStack {
-            Text("Refresh interval:")
-            Picker("", selection: $vm.interval) {
-                Text("1s").tag(1.0 as TimeInterval)
-                Text("2s").tag(2.0 as TimeInterval)
-                Text("5s").tag(5.0 as TimeInterval)
-                Text("10s").tag(10.0 as TimeInterval)
-            }
-            .pickerStyle(.segmented)
-            .frame(width: 200)
-            .onChange(of: vm.interval) { newVal in
-                vm.updateInterval(newVal)
-            }
-
-            Spacer()
-
-            Button("Refresh Now") {
-                vm.refresh()
-            }
-        }
+    // MARK: - Helpers
+    private func intervalShortTitle(_ interval: TimeInterval) -> String {
+        "\(Int(interval))s"
     }
 
-    // MARK: - Helpers
+    private func intervalMenuTitle(_ interval: TimeInterval) -> String {
+        interval == 1 ? "1 second" : "\(Int(interval)) seconds"
+    }
+
     private func h(_ kb: UInt64) -> String {
         MemoryInfo.humanReadable(kb)
     }
@@ -197,7 +277,14 @@ struct ContentView: View {
         }
         .frame(minWidth: 100)
         .padding(8)
-        .background(RoundedRectangle(cornerRadius: 8).fill(Color.gray.opacity(0.1)))
+        .background(
+            RoundedRectangle(cornerRadius: 8, style: .continuous)
+                .fill(.ultraThinMaterial)
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: 8, style: .continuous)
+                .strokeBorder(Color.primary.opacity(0.08), lineWidth: 1)
+        )
     }
 
     private func usageColor(_ pct: Double) -> Color {
