@@ -62,6 +62,7 @@ The bundle is not code-signed or notarized. It is intended for local use; distri
 | `Sources/SwiftFreeApp/MemoryViewModel.swift` | Timer-driven refresh, lock state, process-list collection, and published snapshot |
 | `Sources/SwiftFreeApp/SettingsView.swift` | Settings window: appearance, language, display switches, process count, menu bar |
 | `Sources/SwiftFreeApp/AboutView.swift` | About window: icon, version, link, MIT notice |
+| `Sources/SwiftFreeApp/HelpView.swift` | Help window: tabbed guide to the dashboard, memory model, process metrics, and diagnosis |
 | `Sources/SwiftFreeCore/MemoryInfo.swift` | Shared Mach/sysctl collection and derived metrics |
 | `Sources/SwiftFreeCore/ProcessUsage.swift` | Top-process collection, grouping, and `phys_footprint` lookup |
 
@@ -206,6 +207,7 @@ The window toolbar also contains:
   - **Export Current State…** writes pretty-printed JSON named `SwiftFree-YYYY-MM-DD-HHmmss.json`. It contains the displayed summary, the full `MemoryInfo` snapshot, the pressure state, and the currently collected top-process rows.
   - **Save Screenshot…** saves the main window, including the toolbar, as `SwiftFree-YYYY-MM-DD-HHmmss.png`.
   - **Copy Summary** copies a short text snapshot with totals, swap, pressure, and the first five processes.
+  - **Help** opens the Help window: four tabs cover quick start, the memory model, process metrics, and diagnosis. The guide is written for macOS and links to the x-cmd free project for reference.
 
 ### About window
 
@@ -216,6 +218,17 @@ The app menu's **About SwiftFree** item opens a dedicated window containing:
 - a one-sentence feature description
 - the GitHub link `https://github.com/whynbnb/SwiftFree`
 - the MIT open-source notice
+
+### Help window
+
+The toolbar's **More > Help** entry opens a fixed-size help window with four tabs:
+
+- **Quick Start** — read the screen in three steps, everyday actions, and the colour scales.
+- **Memory Model** — Detail fields, compression and swap, the identities behind them, the vm_stat page states, and the red/green colour rules.
+- **Processes** — `phys_footprint` versus RSS, grouping, precise deduplication, and table columns.
+- **Diagnose** — memory-pressure levels and what to do for common signals, including why memory cleaners are unnecessary.
+
+The guide focuses on macOS and uses no external images. Its footer links to `https://free.x-cmd.com` as a reference.
 
 ### Settings window
 

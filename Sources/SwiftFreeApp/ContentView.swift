@@ -37,6 +37,7 @@ enum AppSection: String, CaseIterable, Identifiable {
 struct ContentView: View {
     @ObservedObject var vm: MemoryViewModel
     @ObservedObject var settings: AppSettings
+    @Environment(\.openWindow) private var openWindow
     @State private var selection: AppSection? = .overview
 
     var body: some View {
@@ -137,6 +138,17 @@ struct ContentView: View {
                         )
                     }
                     .disabled(vm.info == nil)
+
+                    Divider()
+
+                    Button {
+                        openWindow(id: "help")
+                    } label: {
+                        Label(
+                            settings.text("Help", zh: "帮助"),
+                            systemImage: "questionmark.circle"
+                        )
+                    }
                 } label: {
                     Label(settings.text("More", zh: "更多"), systemImage: "ellipsis.circle")
                         .labelStyle(.iconOnly)

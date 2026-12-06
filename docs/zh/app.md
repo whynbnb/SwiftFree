@@ -62,6 +62,7 @@ open build/SwiftFree.app
 | `Sources/SwiftFreeApp/MemoryViewModel.swift` | 定时刷新、锁定状态、进程列表采集与发布快照 |
 | `Sources/SwiftFreeApp/SettingsView.swift` | 设置窗口：外观、语言、显示开关、进程数量、菜单栏 |
 | `Sources/SwiftFreeApp/AboutView.swift` | 关于窗口：图标、版本、链接、MIT 说明 |
+| `Sources/SwiftFreeApp/HelpView.swift` | 帮助窗口：分 tab 介绍界面、内存模型、进程口径与排查建议 |
 | `Sources/SwiftFreeCore/MemoryInfo.swift` | 共享的 Mach/sysctl 采集与派生指标 |
 | `Sources/SwiftFreeCore/ProcessUsage.swift` | 进程排行采集、分组与 `phys_footprint` 查询 |
 
@@ -206,6 +207,7 @@ hardware  wired  compressed  active  inactive  spec  free  throt
   - **导出当前状态…**：写出格式化 JSON，文件名为 `SwiftFree-YYYY-MM-DD-HHmmss.json`，包含界面展示的摘要、完整的 `MemoryInfo` 快照、内存压力状态以及当前采集到的进程排行。
   - **保存截图…**：把主窗口（含工具栏）保存为 `SwiftFree-YYYY-MM-DD-HHmmss.png`。
   - **复制摘要**：复制一段简短文本，包含总量、Swap、内存压力与前 5 个进程。
+  - **帮助**：打开帮助窗口，四个 tab 分别介绍快速上手、内存模型、进程口径与排查建议。内容聚焦 macOS，并在页脚注明参考 x-cmd free。
 
 ### 关于窗口
 
@@ -216,6 +218,17 @@ hardware  wired  compressed  active  inactive  spec  free  throt
 - 一句话功能说明
 - GitHub 链接 `https://github.com/whynbnb/SwiftFree`
 - MIT 开源说明
+
+### 帮助窗口
+
+工具栏 **更多 > 帮助** 会打开固定尺寸的帮助窗口，包含四个 tab：
+
+- **快速上手** — 三步读懂界面、常用操作，以及颜色刻度。
+- **内存模型** — Detail 各字段、压缩与 Swap、恒等关系、vm_stat 页状态，以及红绿配色规则。
+- **进程口径** — `phys_footprint` 与 RSS 的区别、分组方式、精确去重与表格列。
+- **排查建议** — 内存压力等级、常见信号对应的处理方式，以及为什么不需要内存清理工具。
+
+内容聚焦 macOS，不使用外部图片；页脚链接到 `https://free.x-cmd.com` 作为参考。
 
 ### 设置窗口
 

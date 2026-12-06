@@ -151,6 +151,12 @@ struct SwiftFreeApp: App {
         }
         .windowResizability(.contentSize)
         .defaultSize(width: 460, height: 740)
+
+        Window("Help", id: "help") {
+            HelpView(settings: appDelegate.settings)
+        }
+        .windowResizability(.contentSize)
+        .defaultSize(width: 700, height: 560)
     }
 }
 
