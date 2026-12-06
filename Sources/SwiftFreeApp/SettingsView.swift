@@ -1,7 +1,12 @@
 import SwiftUI
+import AppKit
 
 struct SettingsView: View {
     @ObservedObject var settings: AppSettings
+
+    @State private var launchAtLogin = LaunchAtLogin.State.disabled
+    @State private var showLaunchError = false
+    @State private var launchErrorMessage = ""
 
     var body: some View {
         Form {
@@ -25,6 +30,59 @@ struct SettingsView: View {
                 .pickerStyle(.segmented)
             } header: {
                 Text(settings.text("Interface", zh: "界面"))
+            }
+
+            Section {
+                Toggle(
+                    settings.text("Open at login", zh: "登录时启动"),
+                    isOn: launchAtLoginBinding
+                )
+
+                switch launchAtLogin {
+                case .enabled:
+                    Text(
+                        settings.text(
+                            "SwiftFree opens automatically when you log in.",
+                            zh: "登录 macOS 后会自动打开 SwiftFree。"
+                        )
+                    )
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                case .requiresApproval:
+                    Text(
+                        settings.text(
+                            "macOS has registered SwiftFree, but it still needs your approval in System Settings.",
+                            zh: "macOS 已登记 SwiftFree，但还需要在系统设置中允许。"
+                        )
+                    )
+                    .font(.caption)
+                    .foregroundStyle(.orange)
+                    Button(settings.text("Open Login Items…", zh: "打开登录项设置…")) {
+                        LaunchAtLogin.openLoginItemsSettings()
+                    }
+                case .disabled:
+                    if isInApplications {
+                        Text(
+                            settings.text(
+                                "SwiftFree does not open at login.",
+                                zh: "SwiftFree 目前不会在登录时打开。"
+                            )
+                        )
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                    } else {
+                        Text(
+                            settings.text(
+                                "Move SwiftFree to Applications before enabling this.",
+                                zh: "启用前请先把 SwiftFree 移到“应用程序”文件夹。"
+                            )
+                        )
+                        .font(.caption)
+                        .foregroundStyle(.orange)
+                    }
+                }
+            } header: {
+                Text(settings.text("Startup", zh: "启动"))
             }
 
             Section {
@@ -92,8 +150,57 @@ struct SettingsView: View {
         }
         .formStyle(.grouped)
         .padding(20)
-        .frame(width: 460, height: 740)
+        .frame(width: 460, height: 800)
         .navigationTitle(settings.text("Settings", zh: "设置"))
+        .onAppear { refreshLaunchAtLogin() }
+        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
+            refreshLaunchAtLogin()
+        }
+        .alert(
+            settings.text("Could not change the login item", zh: "无法修改登录项"),
+            isPresented: $showLaunchError
+        ) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text(launchErrorMessage)
+        }
+    }
+
+    private var launchAtLoginBinding: Binding<Bool> {
+        Binding(
+            get: { launchAtLogin == .enabled },
+            set: { newValue in
+                // The item is already registered and only needs approval;
+                // toggling it again does not help, so send the user to System
+                // Settings instead of raising a registration error.
+                if newValue, launchAtLogin == .requiresApproval {
+                    LaunchAtLogin.openLoginItemsSettings()
+                    refreshLaunchAtLogin()
+                    return
+                }
+
+                do {
+                    launchAtLogin = try LaunchAtLogin.setEnabled(newValue)
+                } catch {
+                    launchErrorMessage = error.localizedDescription
+                    showLaunchError = true
+                    refreshLaunchAtLogin()
+                }
+            }
+        )
+    }
+
+    private func refreshLaunchAtLogin() {
+        launchAtLogin = LaunchAtLogin.state
+    }
+
+    /// `SMAppService` follows the bundle's current location, so a login item
+    /// registered from `build/` would keep pointing there. Warn early instead
+    /// of letting the user discover it after a reboot.
+    private var isInApplications: Bool {
+        let path = Bundle.main.bundlePath
+        return path.hasPrefix("/Applications/")
+            || path.hasPrefix(NSHomeDirectory() + "/Applications/")
     }
 
     private var themeBinding: Binding<AppTheme> {

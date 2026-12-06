@@ -61,7 +61,8 @@ The bundle is not code-signed or notarized. It is intended for local use; distri
 | `Sources/SwiftFreeApp/ContentView.swift` | Sidebar/detail split view and dashboard sections |
 | `Sources/SwiftFreeApp/MemoryIdentity.swift` | Identity groups used by the Detail picker and column highlighting |
 | `Sources/SwiftFreeApp/MemoryViewModel.swift` | Timer-driven refresh, lock state, process-list collection, and published snapshot |
-| `Sources/SwiftFreeApp/SettingsView.swift` | Settings window: appearance, language, display switches, process count, menu bar |
+| `Sources/SwiftFreeApp/SettingsView.swift` | Settings window: appearance, language, display switches, process count, menu bar, login item |
+| `Sources/SwiftFreeApp/LaunchAtLogin.swift` | `SMAppService` wrapper for the login-item toggle and its system status |
 | `Sources/SwiftFreeApp/AboutView.swift` | About window: icon, version, link, MIT notice |
 | `Sources/SwiftFreeApp/HelpView.swift` | Help window: tabbed guide to the dashboard, memory model, process metrics, and diagnosis |
 | `Sources/SwiftFreeCore/MemoryInfo.swift` | Shared Mach/sysctl collection and derived metrics |
@@ -240,6 +241,7 @@ Open it from **SwiftFree > Settings…** (`⌘,`) or the menu bar item's **Setti
 
 - **Appearance** — `System`, `Light`, or `Dark`. The choice is applied to the whole app through `NSApp.appearance`.
 - **Interface** — `System`, `中文`, or `English`. Switching language updates the dashboard, About window, status menu, and Settings immediately. Technical metric names such as `wired`, `compressed`, and `purgeable` intentionally remain in English to match the CLI and system counters.
+- **Startup** — `Open at login` registers the app through `SMAppService`. The toggle reads the live system status, so changes made in **System Settings > General > Login Items** appear when the Settings window becomes active. If macOS reports `requiresApproval`, the toggle opens the Login Items pane instead of registering again. Keep the app in `/Applications`; a login item registered from `build/` points at that temporary path.
 - **Processes** — `Top processes` adjusts how many rows the Processes page collects, from 1 to 200. The default is 15.
 - **Display** — `Show memory and swap bars`, `Show memory pressure`, and `Show vm_stat`; all three are on by default. Hiding vm_stat removes both the sidebar entry and the Overview vm_stat/compression summary. Hiding the bars removes the memory and swap bars, while hiding the pressure card removes the card; the menu bar colour still reflects pressure.
 - **Menu Bar** — toggles the status item. When it is off, SwiftFree removes its `NSStatusItem`, no longer occupies the menu bar, and quits after the last window closes.

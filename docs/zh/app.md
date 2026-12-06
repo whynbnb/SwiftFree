@@ -61,7 +61,8 @@ open build/SwiftFree.app
 | `Sources/SwiftFreeApp/ContentView.swift` | 左右分栏与仪表盘分区 |
 | `Sources/SwiftFreeApp/MemoryIdentity.swift` | Detail 分段控件与列高亮使用的恒等关系分组 |
 | `Sources/SwiftFreeApp/MemoryViewModel.swift` | 定时刷新、锁定状态、进程列表采集与发布快照 |
-| `Sources/SwiftFreeApp/SettingsView.swift` | 设置窗口：外观、语言、显示开关、进程数量、菜单栏 |
+| `Sources/SwiftFreeApp/SettingsView.swift` | 设置窗口：外观、语言、显示开关、进程数量、菜单栏、登录项 |
+| `Sources/SwiftFreeApp/LaunchAtLogin.swift` | 登录项开关及其系统状态的 `SMAppService` 封装 |
 | `Sources/SwiftFreeApp/AboutView.swift` | 关于窗口：图标、版本、链接、MIT 说明 |
 | `Sources/SwiftFreeApp/HelpView.swift` | 帮助窗口：分 tab 介绍界面、内存模型、进程口径与排查建议 |
 | `Sources/SwiftFreeCore/MemoryInfo.swift` | 共享的 Mach/sysctl 采集与派生指标 |
@@ -240,6 +241,7 @@ hardware  wired  compressed  active  inactive  spec  free  throt
 
 - **外观** — `跟随系统`、`浅色`、`深色`。通过 `NSApp.appearance` 应用到整个 App。
 - **界面** — `跟随系统`、`中文`、`English`。切换后仪表盘、关于窗口、菜单栏菜单和设置窗口立即更新；`wired`、`compressed`、`purgeable` 等技术指标名保持英文，与 CLI 和系统计数器一致。
+- **启动** — `登录时启动` 通过 `SMAppService` 注册登录项。开关读取系统实时状态，因此在 **系统设置 > 通用 > 登录项** 中的改动会在设置窗口重新激活时同步显示。若系统返回 `requiresApproval`，开关会打开登录项设置而不是重复注册。请把应用放在 `/Applications`；从 `build/` 注册的登录项会指向该临时路径。
 - **进程** — `进程显示数量` 调整 Processes 页面采集的行数，范围 1–200，默认 15。
 - **显示** — `显示内存与 Swap 进度条`、`显示内存压力`、`显示 vm_stat`，三项默认开启。关闭 vm_stat 会同时移除侧边栏入口与概览中的 vm_stat/压缩摘要；关闭进度条会隐藏内存与 Swap 两条 bar；关闭内存压力会隐藏压力卡片，但菜单栏颜色仍反映压力。
 - **菜单栏** — 控制是否显示状态项。关闭后 SwiftFree 会移除 `NSStatusItem`，不再占用菜单栏，并在关闭最后一个窗口后退出。
