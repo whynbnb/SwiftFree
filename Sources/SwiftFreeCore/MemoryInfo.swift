@@ -7,7 +7,7 @@ import Darwin
 /// or `4` (critical). The values are a state, not a percentage: the companion
 /// `kern.memorystatus_level` sysctl supplies the free-memory percentage that
 /// Activity Monitor plots.
-public enum MemoryPressureLevel: Int, Sendable {
+public enum MemoryPressureLevel: Int, Sendable, Codable {
     case normal = 1
     case warning = 2
     case critical = 4
@@ -29,7 +29,7 @@ public enum MemoryPressureLevel: Int, Sendable {
 ///
 /// All derived values are expressed in kilobytes (KB). The model is shared by
 /// the CLI and the SwiftUI app so both interfaces report identical metrics.
-public struct MemoryInfo {
+public struct MemoryInfo: Codable {
     // MARK: - Raw counters
 
     /// Kernel page size in bytes.

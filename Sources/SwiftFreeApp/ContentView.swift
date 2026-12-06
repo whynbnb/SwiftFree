@@ -1,4 +1,6 @@
+import AppKit
 import SwiftUI
+import UniformTypeIdentifiers
 import SwiftFreeCore
 
 /// Sidebar sections of the main window.
@@ -99,6 +101,45 @@ struct ContentView: View {
                 }
                 .help(settings.text("Refresh now", zh: "立即刷新"))
             }
+
+            ToolbarItem(placement: .primaryAction) {
+                Menu {
+                    Button {
+                        exportState()
+                    } label: {
+                        Label(
+                            settings.text("Export Current State…", zh: "导出当前状态…"),
+                            systemImage: "square.and.arrow.up"
+                        )
+                    }
+                    .disabled(vm.info == nil)
+
+                    Button {
+                        saveScreenshot()
+                    } label: {
+                        Label(
+                            settings.text("Save Screenshot…", zh: "保存截图…"),
+                            systemImage: "camera"
+                        )
+                    }
+
+                    Divider()
+
+                    Button {
+                        copySummary()
+                    } label: {
+                        Label(
+                            settings.text("Copy Summary", zh: "复制摘要"),
+                            systemImage: "doc.on.doc"
+                        )
+                    }
+                    .disabled(vm.info == nil)
+                } label: {
+                    Label(settings.text("More", zh: "更多"), systemImage: "ellipsis.circle")
+                        .labelStyle(.iconOnly)
+                }
+                .help(settings.text("More actions", zh: "更多操作"))
+            }
         }
     }
 
@@ -116,6 +157,134 @@ struct ContentView: View {
 
     private var sidebarSections: [AppSection] {
         AppSection.allCases.filter { $0 != .vmStat || settings.showVMStat }
+    }
+
+    // MARK: - Snapshot actions
+
+    private func exportState() {
+        guard let info = vm.info else { return }
+
+        let processes = vm.processes.map { process in
+            StateExport.ProcessRow(
+                name: process.name,
+                command: process.command,
+                pids: process.pids,
+                memoryKB: process.memoryKB,
+                elapsed: process.elapsed,
+                processCount: process.processCount
+            )
+        }
+        let payload = StateExport(
+            exportedAt: Date(),
+            appVersion: Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String,
+            summary: StateExport.Summary(
+                totalKB: info.totalKB,
+                usedKB: info.usedKB,
+                usedPercent: info.usedPercent,
+                reusableKB: info.reusableKB,
+                swapTotalKB: info.swapTotalKB,
+                swapUsedKB: info.swapUsedKB,
+                swapFreeKB: info.swapFreeKB,
+                swapUsedPercent: info.swapUsedPercent,
+                pressureLevel: info.pressureLevel.rawValue,
+                pressurePercent: info.pressurePercent
+            ),
+            memory: info,
+            processGrouping: vm.processGroup.rawValue,
+            usesPhysicalFootprint: !vm.processUseRSS,
+            precise: vm.processPrecise,
+            processesUpdated: vm.processesUpdated,
+            processes: processes
+        )
+
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes]
+        encoder.dateEncodingStrategy = .iso8601
+        do {
+            let data = try encoder.encode(payload)
+            save(data: data, suggestedName: "SwiftFree-\(timestamp()).json", contentType: .json)
+        } catch {
+            presentError(error)
+        }
+    }
+
+    private func saveScreenshot() {
+        guard let window = snapshotWindow(), let content = window.contentView else { return }
+        let view = content.superview ?? content
+        let bounds = view.bounds
+        guard let representation = view.bitmapImageRepForCachingDisplay(in: bounds) else { return }
+        view.cacheDisplay(in: bounds, to: representation)
+        guard let data = representation.representation(using: .png, properties: [:]) else { return }
+        save(data: data, suggestedName: "SwiftFree-\(timestamp()).png", contentType: .png)
+    }
+
+    private func copySummary() {
+        guard let info = vm.info else { return }
+
+        let pressurePercent = info.pressurePercent.map { "\(Int($0.rounded()))%" } ?? "—"
+        var lines = [
+            "\(settings.text("SwiftFree memory snapshot", zh: "SwiftFree 内存快照")) · \(Date().formatted(date: .abbreviated, time: .standard))",
+            "Total: \(MemoryInfo.humanReadable(info.totalKB)) · Used: \(MemoryInfo.humanReadable(info.usedKB)) (\(Int(info.usedPercent.rounded()))%) · Reusable: \(MemoryInfo.humanReadable(info.reusableKB))",
+            "Swap: \(MemoryInfo.humanReadable(info.swapUsedKB)) / \(MemoryInfo.humanReadable(info.swapTotalKB)) (\(Int(info.swapUsedPercent.rounded()))%)",
+            "Pressure: \(info.pressureLevel.title(settings)) \(pressurePercent) (level \(info.pressureLevel.rawValue))",
+        ]
+
+        if !vm.processes.isEmpty {
+            let metric = vm.processUseRSS ? "RSS" : "phys_footprint"
+            lines.append("")
+            lines.append("\(settings.text("Top processes", zh: "内存占用前几")) (\(vm.processGroup.rawValue), \(metric)):")
+            for (index, process) in vm.processes.prefix(5).enumerated() {
+                lines.append("\(index + 1). \(process.name) — \(MemoryInfo.humanReadable(process.memoryKB))")
+            }
+        }
+
+        let pasteboard = NSPasteboard.general
+        pasteboard.clearContents()
+        pasteboard.setString(lines.joined(separator: "\n"), forType: .string)
+    }
+
+    private func save(data: Data, suggestedName: String, contentType: UTType) {
+        let panel = NSSavePanel()
+        panel.allowedContentTypes = [contentType]
+        panel.nameFieldStringValue = suggestedName
+        panel.canCreateDirectories = true
+        panel.isExtensionHidden = false
+
+        let completion: (NSApplication.ModalResponse) -> Void = { response in
+            guard response == .OK, let url = panel.url else { return }
+            do {
+                try data.write(to: url, options: .atomic)
+            } catch {
+                presentError(error)
+            }
+        }
+
+        if let window = snapshotWindow() {
+            panel.beginSheetModal(for: window, completionHandler: completion)
+        } else {
+            panel.begin(completionHandler: completion)
+        }
+    }
+
+    private func snapshotWindow() -> NSWindow? {
+        NSApp.windows.first { $0.canBecomeMain && !($0 is NSPanel) && $0.title == "SwiftFree" }
+            ?? NSApp.mainWindow
+            ?? NSApp.keyWindow
+    }
+
+    private func timestamp() -> String {
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "en_US_POSIX")
+        formatter.dateFormat = "yyyy-MM-dd-HHmmss"
+        return formatter.string(from: Date())
+    }
+
+    private func presentError(_ error: Error) {
+        let alert = NSAlert()
+        alert.alertStyle = .warning
+        alert.messageText = settings.text("Could not save the file", zh: "无法保存文件")
+        alert.informativeText = error.localizedDescription
+        alert.runModal()
     }
 
     // MARK: - Dashboard

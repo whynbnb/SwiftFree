@@ -187,6 +187,7 @@ Implementation notes:
 - Restart uses `NSWorkspace.OpenConfiguration.createsNewApplicationInstance` and terminates the current process after the new instance launches.
 - The Settings action selector is named `showPreferences`; macOS 26 otherwise attaches a gear image to a selector named `openSettings`.
 - The window toolbar also exposes the interval as a compact timer menu, so it remains reachable when the status item is hidden.
+- The toolbar's More menu exports a JSON snapshot through `StateExport`, saves a PNG of the window frame, and copies a plain-text summary; `MemoryInfo` conforms to `Codable` for the export.
 - `AppSettings` persists `theme`, `language`, `menuBarEnabled`, `processUseRSS`, `processPrecise`, `processTopCount`, `showUsageBars`, `showMemoryPressure`, and `showVMStat` in `UserDefaults` under `settings.*` keys.
 - `AppDelegate` applies the theme with `NSApp.appearance`, creates or removes the status item as `menuBarEnabled` changes, and returns `!menuBarEnabled` from `applicationShouldTerminateAfterLastWindowClosed`.
 - Localization is a lightweight runtime layer: `AppSettings.text(_:zh:)` and `intervalTitle(_:)` select English or Chinese without `.strings` resources.

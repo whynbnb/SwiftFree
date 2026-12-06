@@ -57,6 +57,7 @@ The bundle is not code-signed or notarized. It is intended for local use; distri
 | `Sources/SwiftFreeApp/AppSettings.swift` | Persisted theme, language, and menu bar preferences; UI strings |
 | `Sources/SwiftFreeApp/StatusBarController.swift` | Menu bar status item, interval submenu, lock and refresh actions, Activity Monitor shortcut |
 | `Sources/SwiftFreeApp/MemoryPressure+App.swift` | Memory-pressure colours, menu bar tint, and localized level titles |
+| `Sources/SwiftFreeApp/StateExport.swift` | JSON export schema for the current memory and process snapshot |
 | `Sources/SwiftFreeApp/ContentView.swift` | Sidebar/detail split view and dashboard sections |
 | `Sources/SwiftFreeApp/MemoryViewModel.swift` | Timer-driven refresh, lock state, process-list collection, and published snapshot |
 | `Sources/SwiftFreeApp/SettingsView.swift` | Settings window: appearance, language, display switches, process count, menu bar |
@@ -185,6 +186,10 @@ The window toolbar also contains:
 
 - **Lock** — pauses the automatic refresh timer and shows a `Locked` badge next to the overview heading. Use it to freeze the current values.
 - **Refresh Now** — collects a fresh snapshot immediately.
+- **More** (ellipsis) — the rightmost menu:
+  - **Export Current State…** writes pretty-printed JSON named `SwiftFree-YYYY-MM-DD-HHmmss.json`. It contains the displayed summary, the full `MemoryInfo` snapshot, the pressure state, and the currently collected top-process rows.
+  - **Save Screenshot…** saves the main window, including the toolbar, as `SwiftFree-YYYY-MM-DD-HHmmss.png`.
+  - **Copy Summary** copies a short text snapshot with totals, swap, pressure, and the first five processes.
 
 ### About window
 

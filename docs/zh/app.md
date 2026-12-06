@@ -57,6 +57,7 @@ open build/SwiftFree.app
 | `Sources/SwiftFreeApp/AppSettings.swift` | 持久化主题、语言、菜单栏设置与界面文案 |
 | `Sources/SwiftFreeApp/StatusBarController.swift` | 菜单栏状态项、间隔子菜单、锁定与刷新操作、活动监视器快捷入口 |
 | `Sources/SwiftFreeApp/MemoryPressure+App.swift` | 内存压力配色、菜单栏着色与本地化等级名称 |
+| `Sources/SwiftFreeApp/StateExport.swift` | 当前内存与进程快照的 JSON 导出结构 |
 | `Sources/SwiftFreeApp/ContentView.swift` | 左右分栏与仪表盘分区 |
 | `Sources/SwiftFreeApp/MemoryViewModel.swift` | 定时刷新、锁定状态、进程列表采集与发布快照 |
 | `Sources/SwiftFreeApp/SettingsView.swift` | 设置窗口：外观、语言、显示开关、进程数量、菜单栏 |
@@ -185,6 +186,10 @@ hardware  wired  compressed  active  inactive  spec  free  throt
 
 - **Lock**：暂停自动刷新，并在概览标题旁显示 `Locked` 标记，用于固定当前数值。
 - **Refresh Now**：立即采集一次最新快照。
+- **更多**（省略号）— 最右侧菜单：
+  - **导出当前状态…**：写出格式化 JSON，文件名为 `SwiftFree-YYYY-MM-DD-HHmmss.json`，包含界面展示的摘要、完整的 `MemoryInfo` 快照、内存压力状态以及当前采集到的进程排行。
+  - **保存截图…**：把主窗口（含工具栏）保存为 `SwiftFree-YYYY-MM-DD-HHmmss.png`。
+  - **复制摘要**：复制一段简短文本，包含总量、Swap、内存压力与前 5 个进程。
 
 ### 关于窗口
 

@@ -187,6 +187,7 @@ swift scripts/generate-icon.swift
 - 重启使用 `NSWorkspace.OpenConfiguration.createsNewApplicationInstance`，新实例启动后退出当前进程。
 - 设置项的 selector 使用 `showPreferences`；macOS 26 会为名为 `openSettings` 的 selector 自动添加齿轮图标，因此改名后菜单不再显示齿轮。
 - 窗口标题栏也提供紧凑的间隔计时器菜单，状态项被隐藏时仍可切换。
+- 工具栏的“更多”菜单通过 `StateExport` 导出 JSON 快照、保存窗口 PNG，并复制纯文本摘要；`MemoryInfo` 为导出实现了 `Codable`。
 - `AppSettings` 将 `theme`、`language`、`menuBarEnabled`、`processUseRSS`、`processPrecise`、`processTopCount`、`showUsageBars`、`showMemoryPressure`、`showVMStat` 持久化到 `UserDefaults` 的 `settings.*` 键。
 - `AppDelegate` 通过 `NSApp.appearance` 应用主题，根据 `menuBarEnabled` 创建或移除状态项，并在关闭最后一个窗口时返回 `!menuBarEnabled`。
 - 本地化是轻量运行时方案：`AppSettings.text(_:zh:)` 和 `intervalTitle(_:)` 直接选择中英文，不依赖 `.strings` 资源。
