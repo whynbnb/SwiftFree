@@ -7,6 +7,7 @@ import SwiftFreeCore
 /// sidebar list pick them up automatically.
 enum AppSection: String, CaseIterable, Identifiable {
     case overview
+    case processes
     case vmStat
 
     var id: String { rawValue }
@@ -14,6 +15,7 @@ enum AppSection: String, CaseIterable, Identifiable {
     var title: String {
         switch self {
         case .overview: return "Overview"
+        case .processes: return "Processes"
         case .vmStat: return "vm_stat"
         }
     }
@@ -21,6 +23,7 @@ enum AppSection: String, CaseIterable, Identifiable {
     var systemImage: String {
         switch self {
         case .overview: return "gauge"
+        case .processes: return "list.number"
         case .vmStat: return "memorychip"
         }
     }
@@ -99,6 +102,8 @@ struct ContentView: View {
         switch selection ?? .overview {
         case .overview:
             dashboard
+        case .processes:
+            processesPage
         case .vmStat:
             vmStatPage
         }
@@ -278,6 +283,169 @@ struct ContentView: View {
         }
     }
 
+    // MARK: - Processes Page
+
+    private var processesPage: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 14) {
+                VStack(alignment: .leading, spacing: 4) {
+                    HStack(alignment: .firstTextBaseline) {
+                        Text(settings.text("Top Processes", zh: "内存占用前列"))
+                            .font(.headline)
+                        Spacer()
+                        if vm.isLocked {
+                            Label(settings.text("Locked", zh: "已锁定"), systemImage: "lock.fill")
+                                .font(.caption)
+                                .foregroundStyle(.orange)
+                        }
+                    }
+                    Text(
+                        settings.text(
+                            "Top 10 processes by physical footprint. Grouped helper processes belong to the same app.",
+                            zh: "按物理占用（phys_footprint）列出前 10 个进程；同一应用的辅助进程会合并显示。"
+                        ) + processUpdatedSuffix
+                    )
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                }
+
+                Picker(settings.text("Group by", zh: "分组方式"), selection: processGroupBinding) {
+                    Text(settings.text("App", zh: "应用")).tag(ProcessGrouping.auto)
+                    Text(settings.text("Command", zh: "命令")).tag(ProcessGrouping.cmd)
+                    Text(settings.text("Process", zh: "进程")).tag(ProcessGrouping.none)
+                }
+                .pickerStyle(.segmented)
+                .labelsHidden()
+                .frame(maxWidth: 360)
+
+                if vm.processes.isEmpty {
+                    if vm.processesUpdated == nil {
+                        ProgressView(settings.text("Collecting...", zh: "正在采集…"))
+                            .frame(maxWidth: .infinity, minHeight: 180)
+                    } else {
+                        Text(settings.text("No processes", zh: "没有进程"))
+                            .foregroundStyle(.secondary)
+                            .frame(maxWidth: .infinity, minHeight: 180)
+                    }
+                } else {
+                    processTable(vm.processes)
+                }
+
+                Text(
+                    settings.text(
+                        "Physical footprint is the same measure Activity Monitor uses; RSS is available from the CLI with --rss.",
+                        zh: "phys_footprint 与“活动监视器”使用的内存指标一致；CLI 可通过 --rss 改用 RSS。"
+                    )
+                )
+                .font(.caption2)
+                .foregroundStyle(.tertiary)
+            }
+            .padding()
+        }
+        .onAppear { vm.setProcessCollection(true) }
+        .onDisappear { vm.setProcessCollection(false) }
+    }
+
+    private var processGroupBinding: Binding<ProcessGrouping> {
+        Binding(
+            get: { vm.processGroup },
+            set: { vm.updateProcessGroup($0) }
+        )
+    }
+
+    private func processTable(_ processes: [ProcessUsage]) -> some View {
+        let totalKB = max(vm.info?.totalKB ?? 0, 1)
+
+        return VStack(spacing: 0) {
+            HStack(spacing: 12) {
+                Text("#")
+                    .frame(width: 20, alignment: .trailing)
+                Text("MEM")
+                    .frame(width: 76, alignment: .trailing)
+                Text("SHARE")
+                    .frame(width: 48, alignment: .trailing)
+                Text("CNT")
+                    .frame(width: 36, alignment: .trailing)
+                Text("ELAPSED")
+                    .frame(width: 96, alignment: .trailing)
+                Text("PROCESS")
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            .font(.caption2)
+            .foregroundStyle(.secondary)
+            .padding(.vertical, 6)
+
+            Divider()
+
+            ForEach(Array(processes.enumerated()), id: \.element.id) { index, process in
+                HStack(spacing: 12) {
+                    Text("\(index + 1)")
+                        .frame(width: 20, alignment: .trailing)
+                        .foregroundStyle(.tertiary)
+                    Text(h(process.memoryKB))
+                        .frame(width: 76, alignment: .trailing)
+                        .foregroundStyle(processMemoryColor(process.memoryKB))
+                    Text(share(process.memoryKB, totalKB: totalKB))
+                        .frame(width: 48, alignment: .trailing)
+                        .foregroundStyle(.secondary)
+                    Text("\(process.processCount)")
+                        .frame(width: 36, alignment: .trailing)
+                        .foregroundStyle(.secondary)
+                    Text(process.elapsed)
+                        .frame(width: 96, alignment: .trailing)
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                    Text(process.name)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .lineLimit(1)
+                        .truncationMode(.middle)
+                }
+                .font(.system(.body, design: .monospaced))
+                .padding(.vertical, 5)
+                .help(processTooltip(process))
+
+                if index < processes.count - 1 {
+                    Divider().opacity(0.5)
+                }
+            }
+        }
+        .padding(12)
+        .background(
+            RoundedRectangle(cornerRadius: 10, style: .continuous)
+                .fill(.regularMaterial)
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: 10, style: .continuous)
+                .strokeBorder(Color.primary.opacity(0.08), lineWidth: 1)
+        )
+    }
+
+    private func share(_ memoryKB: UInt64, totalKB: UInt64) -> String {
+        guard totalKB > 0 else { return "—" }
+        let percent = Double(memoryKB) / Double(totalKB) * 100
+        if percent > 0, percent < 0.1 { return "<0.1%" }
+        return String(format: "%.1f%%", percent)
+    }
+
+    private func processTooltip(_ process: ProcessUsage) -> String {
+        let pidList = process.pids.map(String.init).joined(separator: ", ")
+        return "\(process.command)\nPIDs: \(pidList)"
+    }
+
+    private func processMemoryColor(_ kb: UInt64) -> Color {
+        let mb = Double(kb) / 1024
+        if mb >= 1024 { return .red }
+        if mb >= 500 { return .purple }
+        if mb >= 100 { return .orange }
+        return .green
+    }
+
+    private var processUpdatedSuffix: String {
+        guard let updated = vm.processesUpdated else { return "" }
+        let time = updated.formatted(date: .omitted, time: .standard)
+        return " · \(settings.text("Updated", zh: "更新于")) \(time)"
+    }
+
     // MARK: - vm_stat Page
 
     private var vmStatPage: some View {
@@ -308,6 +476,18 @@ struct ContentView: View {
                     Divider()
 
                     pageTable(m)
+
+                    Divider()
+
+                    compressorTable(m)
+
+                    Divider()
+
+                    reclaimTable(m)
+
+                    Divider()
+
+                    cumulativeTable(m)
 
                     Divider()
 
@@ -485,6 +665,148 @@ struct ContentView: View {
         }
     }
 
+    private func compressorTable(_ m: MemoryInfo) -> some View {
+        metricTable(
+            title: settings.text("Compressor (sysctl)", zh: "压缩器（sysctl）"),
+            caption: settings.text(
+                "Byte-level accumulators from vm.compressor_* and decompression page counts.",
+                zh: "来自 vm.compressor_* 的字节级累计值以及解压页数。"
+            ),
+            rows: [
+                (
+                    "acc-in", h(m.compInputKB),
+                    settings.text("Bytes submitted to the compressor since boot.", zh: "自启动以来提交给压缩器的字节数。")
+                ),
+                (
+                    "acc-out", h(m.compOutputKB),
+                    settings.text("Bytes produced by the compressor since boot.", zh: "自启动以来压缩器输出的字节数。")
+                ),
+                (
+                    "acc-ratio", "\(m.compAccRatio)%",
+                    settings.text("Accumulated output ÷ input. Lower is better.", zh: "累计输出 ÷ 输入；越低越好。")
+                ),
+                (
+                    "pool-limit", h(m.compPoolKB),
+                    settings.text("Compressor pool size limit.", zh: "压缩器内存池上限。")
+                ),
+                (
+                    "decompressed", h(m.decompressedKB),
+                    settings.text("Pages decompressed since boot, shown as bytes.", zh: "自启动以来解压的页数，按字节显示。")
+                ),
+            ]
+        )
+    }
+
+    private func reclaimTable(_ m: MemoryInfo) -> some View {
+        metricTable(
+            title: settings.text("Reclaim pipeline (sysctl)", zh: "回收管线（sysctl）"),
+            caption: settings.text(
+                "Watermarks and reclaim counters from vm.page_* and vm.vm_page_* sysctls.",
+                zh: "来自 vm.page_* 与 vm.vm_page_* 的回收计数和水位线。"
+            ),
+            rows: [
+                (
+                    "pageable internal", h(m.pageableInternalKB),
+                    settings.text("Pageable internal pages tracked by the VM.", zh: "虚拟内存跟踪的可分页内部页。")
+                ),
+                (
+                    "reusable pages", h(m.reusablePagesKB),
+                    settings.text("Pages currently considered reusable.", zh: "当前被视为可复用的页。")
+                ),
+                (
+                    "cleaned", h(m.cleanedKB),
+                    settings.text("Pages already cleaned for reuse.", zh: "已清理、可供复用的页。")
+                ),
+                (
+                    "cache minimum", h(m.fileCacheMinKB),
+                    settings.text("Minimum file-cache watermark.", zh: "文件缓存的最小水位线。")
+                ),
+                (
+                    "free target", h(m.pageFreeTargetKB),
+                    settings.text("Free-page target maintained by the VM.", zh: "虚拟内存维持的空闲页目标。")
+                ),
+                (
+                    "free wanted", "\(m.freeWanted)",
+                    settings.text("Number of free pages currently wanted.", zh: "当前需要的空闲页数量。")
+                ),
+                (
+                    "shared region", h(m.sharedRegionKB),
+                    settings.text("Shared-region pages.", zh: "共享区域页。")
+                ),
+                (
+                    "realtime", h(m.realtimeKB),
+                    settings.text("Realtime pages reserved for time-critical work.", zh: "为实时任务预留的页。")
+                ),
+            ]
+        )
+    }
+
+    private func cumulativeTable(_ m: MemoryInfo) -> some View {
+        metricTable(
+            title: settings.text("Cumulative I/O and page lifecycle", zh: "累计 I/O 与页面生命周期"),
+            caption: settings.text(
+                "Sizes accumulated since boot; these are totals, not current usage.",
+                zh: "自启动以来累计的大小；这些是总量，不是当前占用。"
+            ),
+            rows: [
+                (
+                    "page-in", h(m.pageInsKB),
+                    settings.text("Pages read from disk since boot.", zh: "自启动以来从磁盘读入的页。")
+                ),
+                (
+                    "page-out", h(m.pageOutsKB),
+                    settings.text("Pages written to disk since boot.", zh: "自启动以来写入磁盘的页。")
+                ),
+                (
+                    "swap-in", h(m.swapInsKB),
+                    settings.text("Pages swapped in since boot.", zh: "自启动以来换入的页。")
+                ),
+                (
+                    "swap-out", h(m.swapOutsKB),
+                    settings.text("Pages swapped out since boot.", zh: "自启动以来换出的页。")
+                ),
+                (
+                    "reactivated", h(m.reactivatedKB),
+                    settings.text("Inactive pages reactivated since boot, shown as bytes.", zh: "自启动以来重新激活的非活跃页，按字节显示。")
+                ),
+                (
+                    "purged", h(m.purgedKB),
+                    settings.text("Pages purged since boot, shown as bytes.", zh: "自启动以来被清除的页，按字节显示。")
+                ),
+            ]
+        )
+    }
+
+    private func metricTable(
+        title: String,
+        caption: String? = nil,
+        rows: [(String, String, String)]
+    ) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text(title)
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+            if let caption {
+                Text(caption)
+                    .font(.caption2)
+                    .foregroundStyle(.tertiary)
+            }
+            Grid(alignment: .leading, horizontalSpacing: 24, verticalSpacing: 4) {
+                ForEach(Array(rows.enumerated()), id: \.offset) { _, row in
+                    GridRow {
+                        Text(row.0)
+                            .foregroundStyle(.secondary)
+                        Text(row.1)
+                            .monospacedDigit()
+                            .frame(minWidth: 120, alignment: .trailing)
+                    }
+                    .font(.system(.body, design: .monospaced))
+                    .help(row.2)
+                }
+            }
+        }
+    }
+
     private func countTable(
         title: String,
         caption: String? = nil,
@@ -526,6 +848,8 @@ struct ContentView: View {
         switch section {
         case .overview:
             return settings.text("Overview", zh: "概览")
+        case .processes:
+            return settings.text("Processes", zh: "进程")
         case .vmStat:
             return "vm_stat"
         }

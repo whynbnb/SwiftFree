@@ -57,10 +57,11 @@ open build/SwiftFree.app
 | `Sources/SwiftFreeApp/AppSettings.swift` | 持久化主题、语言、菜单栏设置与界面文案 |
 | `Sources/SwiftFreeApp/StatusBarController.swift` | 菜单栏状态项、间隔子菜单、锁定与刷新操作 |
 | `Sources/SwiftFreeApp/ContentView.swift` | 左右分栏与仪表盘分区 |
-| `Sources/SwiftFreeApp/MemoryViewModel.swift` | 定时刷新、锁定状态与发布快照 |
+| `Sources/SwiftFreeApp/MemoryViewModel.swift` | 定时刷新、锁定状态、进程列表采集与发布快照 |
 | `Sources/SwiftFreeApp/SettingsView.swift` | 设置窗口：外观、语言、菜单栏 |
 | `Sources/SwiftFreeApp/AboutView.swift` | 关于窗口：图标、版本、链接、MIT 说明 |
 | `Sources/SwiftFreeCore/MemoryInfo.swift` | 共享的 Mach/sysctl 采集与派生指标 |
+| `Sources/SwiftFreeCore/ProcessUsage.swift` | 进程排行采集、分组与 `phys_footprint` 查询 |
 
 App 通过 `import SwiftFreeCore` 使用共享模型，不再保存第二份指标代码。
 
@@ -92,16 +93,17 @@ AppDelegate.applicationDidFinishLaunching
 - 锁定会暂停自动刷新，但不清空当前数值。
 - 主题、语言和菜单栏显示状态通过 `UserDefaults` 持久化。
 - 所选间隔与锁定状态不会跨启动保存。
-- `MemoryViewModel` 标记为 `@MainActor`，采集在主 actor 上执行。
+- `MemoryViewModel` 标记为 `@MainActor`，内存采集在主 actor 上执行。
+- 顶部进程列表只在“进程”页面可见时采集。`setProcessCollection(_:)` 负责启动/停止后台任务，并通过代数计数器丢弃离开页面或切换分组后返回的过期结果。
 
 ## 6. 界面结构
 
 主窗口使用左右两栏 `NavigationSplitView`，最小尺寸 `720 × 520`，窗口大小随内容调整。
 
-- **左侧栏**：分区列表，包含 `Overview` 与 `vm_stat`；后续新增监控项时扩展 `AppSection` 即可。
+- **左侧栏**：分区列表，包含 `概览`、`进程` 与 `vm_stat`；后续新增监控项时扩展 `AppSection` 即可。
 - **右侧详情**：纵向 `ScrollView`，承载下面的仪表盘分区。
 
-窗口采用标准的 macOS 分栏外观：左侧栏使用系统原生的半透明材质，右侧详情使用不透明的窗口背景。概览卡片使用 `.ultraThinMaterial` 和细边框。
+窗口采用标准的 macOS 分栏外观：左侧栏使用系统原生的半透明材质，右侧详情使用不透明的 `controlBackgroundColor`。概览卡片使用 `.ultraThinMaterial` 和细边框。
 
 ### Memory Overview
 
@@ -119,6 +121,16 @@ hardware  wired  compressed  app  purgeable  cache  available
 
 不可回收项使用红色系，可回收项使用绿色。
 
+### 进程
+
+`进程` 页面显示内存占用前 10 的进程，对应上游 `x free --top`：
+
+- 内存值来自 `proc_pid_rusage` 的 `phys_footprint`，与“活动监视器”使用的指标一致。CLI 可用 `--rss` 切换为 RSS；App 始终使用物理占用。
+- 默认按 **应用** 分组：同一 `.app` 包内的辅助进程会合并，整个应用只占一行并显示进程数。分段控件还可切换 **命令**（按可执行路径分组）与 **进程**（每个 PID 一行）。
+- 列包括排名、`MEM`、占物理内存比例、进程数、运行时长和进程名。
+- 悬停某一行可查看完整命令行与对应 PID。
+- 只有该页面可见时才会采集，离开页面即停止 `ps` 与 `proc_pid_rusage`。
+
 ### vm_stat 摘要
 
 概览仪表盘显示紧凑的物理层网格：
@@ -134,6 +146,9 @@ hardware  wired  compressed  active  inactive  spec  free  throt
 侧边栏的 `vm_stat` 项会打开独立页面，展示 `vm_statistics64` 的原始计数器：
 
 - **页** — `free`、`active`、`inactive`、`speculative`、`throttled`、`wired down`、`purgeable`、`file-backed`、`anonymous`、`stored in compressor`、`occupied by compressor`。每行同时显示页数、人类可读大小，以及占物理页总数的比例。各计数器存在重叠，占比总和不一定为 100%；`stored in compressor` 表示原始数据大小，不是物理页占用，因此不显示占比。
+- **压缩器（sysctl）** — `acc-in`、`acc-out`、`acc-ratio`、`pool-limit`、`decompressed`，来自 `vm.compressor_*` 与 `vm_statistics64`。
+- **回收管线（sysctl）** — `pageable internal`、`reusable pages`、`cleaned`、`cache minimum`、`free target`、`free wanted`、`shared region`、`realtime`，来自 `vm.page_*` 与 `vm.vm_page_*`。
+- **累计 I/O 与页面生命周期** — `page-in`、`page-out`、`swap-in`、`swap-out`、`reactivated`、`purged`，按自启动以来的累计大小显示。
 - **自启动以来的事件** — `translation faults`、`copy-on-write`、`zero filled`、`reactivated`、`purged`、`compressions`、`decompressions`、`pageins`、`pageouts`、`swapins`、`swapouts`。
 - **对象缓存** — `object lookups`、`object hits`。这些值由 `vm_statistics64` 提供，但 `vm_stat` 命令不显示。
 
@@ -195,6 +210,7 @@ hardware  wired  compressed  active  inactive  spec  free  throt
 | 可回收项 | 绿色 |
 | 不可回收项 | 红色或暗红色 |
 | 物理层数值 | 次要色，free/throttled 为绿色 |
+| 进程内存 | 绿色 < 100 MiB，橙色 100–500 MiB，紫色 500 MiB–1 GiB，红色 ≥ 1 GiB |
 
 这些阈值只影响展示，不改变底层指标。
 
@@ -243,6 +259,7 @@ Xcode 通过 `ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon` 编译该资源目�
 - 主题、语言和菜单栏显示状态会保存；刷新间隔和锁定状态在启动时重置。
 - 第三方菜单栏管理工具可能隐藏状态项，需要在对应工具中允许显示。
 - App 内没有 CSV/TSV 导出。
+- “进程”页面始终使用 `phys_footprint` 并对分组进程求和；CLI 的 `--rss` 与 `--precise` 未在 App 中提供。
 - `MemoryInfo.collect()` 在 `host_statistics64` 失败时调用 `fatalError`，没有应用内恢复路径。
 - 没有测试、沙盒权限、签名或公证配置。
 

@@ -8,7 +8,7 @@
 
 ### Swift CLI 与 SwiftUI App
 
-Swift 实现通过两个原生 API 采集数据：
+Swift 实现通过两个原生 API 采集系统级内存数据：
 
 - `host_statistics64(..., HOST_VM_INFO64, ...)`：页面计数器。
 - `sysctlbyname(...)`：内存大小和 Swap 信息。
@@ -24,6 +24,16 @@ Shell 实现从命令输出中采集同样的信息：
 - `vm_stat`
 
 它解析 `vm_stat` 输出的英文标签。
+
+### 进程排行采集
+
+进程排行使用不同的数据源：
+
+- `ps -ax -o pid=,etime=,rss=,command=`：PID、运行时长、RSS 与命令行。
+- `proc_pid_rusage(pid, RUSAGE_INFO_V4, ...)`：`ri_phys_footprint`，即“活动监视器”使用的物理占用。
+- `/usr/bin/footprint --noCategories`：`--precise` 模式用它去除同一分组内多个 PID 的共享内存重复计算。
+
+Shell 实现可选地通过 `python3` 与 `ctypes` 调用 `proc_pid_rusage`；没有 Python 时回退到 RSS。
 
 ## 2. 原始计数器
 
@@ -46,6 +56,17 @@ Shell 实现从命令输出中采集同样的信息：
 | `swapTotal` | `xsw_usage.xsu_total` | `vm.swapusage` 的 `total` | Swap 总量 |
 | `swapUsed` | `xsw_usage.xsu_used` | `vm.swapusage` 的 `used` | 已用 Swap |
 | `swapFree` | `xsw_usage.xsu_avail` | `vm.swapusage` 的 `free` | 可用 Swap |
+| `compressorInputBytes` | `vm.compressor_input_bytes` | 同名 sysctl | 自启动以来提交给压缩器的字节数 |
+| `compressorCompressedBytes` | `vm.compressor_compressed_bytes` | 同名 sysctl | 自启动以来压缩器输出的字节数 |
+| `compressorPoolSizeBytes` | `vm.compressor_pool_size` | 同名 sysctl | 压缩器内存池上限 |
+| `pageableInternalPages` | `vm.page_pageable_internal_count` | 同名 sysctl | 可分页内部页 |
+| `reusablePages` | `vm.page_reusable_count` | 同名 sysctl | 被视为可复用的页 |
+| `realtimePages` | `vm.page_realtime_count` | 同名 sysctl | 为实时任务预留的页 |
+| `sharedRegionPages` | `vm.page_shared_region_count` | 同名 sysctl | 共享区域页 |
+| `cleanedPages` | `vm.page_cleaned_count` | 同名 sysctl | 已清理、可供复用的页 |
+| `freeWanted` | `vm.page_free_wanted` | 同名 sysctl | 当前需要的空闲页数 |
+| `pageFreeTargetPages` | `vm.vm_page_free_target` | 同名 sysctl | 虚拟内存维持的空闲页目标 |
+| `fileCacheMinPages` | `vm.vm_page_filecache_min` | 同名 sysctl | 文件缓存最小水位线 |
 
 `MemoryInfo` 还会采集累计事件计数器：`zero_fill_count`、`reactivations`、`pageins`、`pageouts`、`faults`、`cow_faults`、`lookups`、`hits`、`purges`、`decompressions`、`compressions`、`swapins`、`swapouts`。这些值以页数或事件次数表示，出现在 App 的 `vm_stat` 页面，不参与 KB 派生指标。
 
@@ -83,6 +104,28 @@ compSavedKB    = max(compStoredKB - compOccupiedKB, 0)
 compRatio      = compStoredKB > 0
                  ? floor(compOccupiedKB × 100 / compStoredKB)
                  : 0
+
+compInputKB    = compressorInputBytes / 1024
+compOutputKB   = compressorCompressedBytes / 1024
+compPoolKB     = compressorPoolSizeBytes / 1024
+compAccRatio   = compInputKB > 0
+                 ? floor(compOutputKB × 100 / compInputKB)
+                 : 0
+decompressedKB = decompressions × pageKB
+
+pageableInternalKB = pageableInternalPages × pageKB
+reusablePagesKB    = reusablePages × pageKB
+realtimeKB         = realtimePages × pageKB
+sharedRegionKB     = sharedRegionPages × pageKB
+cleanedKB          = cleanedPages × pageKB
+pageFreeTargetKB   = pageFreeTargetPages × pageKB
+fileCacheMinKB     = fileCacheMinPages × pageKB
+pageInsKB          = pageIns × pageKB
+pageOutsKB         = pageOuts × pageKB
+swapInsKB          = swapIns × pageKB
+swapOutsKB         = swapOuts × pageKB
+reactivatedKB      = reactivations × pageKB
+purgedKB           = purges × pageKB
 
 usedPercent    = usedKB / totalKB × 100
 swapUsedPercent = swapUsedKB / swapTotalKB × 100   （仅 App）
@@ -158,6 +201,18 @@ total    = used + reusable
 
 `ratio = 53%` 表示压缩后占用原始大小的 53%，节省约 47%。
 
+### 进程排行
+
+进程视图与系统级内存模型刻意分开：
+
+- **`MEM`（`phys_footprint`）** 是 `proc_pid_rusage` 报告的物理占用，与“活动监视器”口径一致，包含压缩内存与 IOKit 相关内存。
+- **`RSS`** 是 `ps` 报告的常驻集大小。它会在每个进程中重复计算共享页，因此把所有进程的 RSS 相加可能超过物理内存。`--rss` 选择该模式。
+- **分组内存** 是组内各进程 `phys_footprint` 之和。分组本身不会去除共享内存，`--precise` 才会用 `footprint` 的 `Summary Footprint` 去重。
+- **分组规则** 与上游一致：`auto` 合并 `/Applications` 与 `/System/Applications` 下同一应用包的辅助进程；`cmd` 按可执行路径分组；`none` 每个 PID 一行。
+- **运行时长** 取组内最老进程的时长，不做累加。
+
+App 始终使用 `phys_footprint` 并对分组求和；CLI 另外提供 `--rss` 与 `--precise`。
+
 ## 6. 注意事项与边界情况
 
 - **页大小不固定。** Apple Silicon 通常使用 16 KiB 页，Intel Mac 可能是 4 KiB。SwiftFree 始终使用内核报告的页大小，而不是假设 4 KiB。
@@ -167,6 +222,8 @@ total    = used + reusable
 - **Swift 中 `appKB` 已做下限保护。** 如果某次快照出现 `purgeable > anonymous`，`appKB` 会回退为 `0`，而不是触发无符号减法溢出。
 - **`speculative` 不计入 `available`。** 它出现在物理层；根据它是文件页还是匿名页，会分别计入 `cache` 或 `app`。
 - **Shell 解析器依赖英文 `vm_stat` 标签。** 它面向标准 macOS 输出，不适用于本地化或重新格式化的文本。
+- **Shell 的进程快速路径是可选的。** 准确的 `phys_footprint` 需要 `python3`；没有时 Shell 回退到 RSS，`--precise` 仍可修正分组行。
+- **压缩器与 I/O 累计值是自启动以来。** `acc-in`、`acc-out`、`decompressed`、`page-in` 等专家值是累计总量，不是当前占用。
 - **CSV/TSV 不含 `total` 和 `hardware`。** 需要占比的消费方必须自行获取总量。
 
 ## 7. 单位

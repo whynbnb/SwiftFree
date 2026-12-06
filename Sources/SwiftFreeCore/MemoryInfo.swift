@@ -44,6 +44,22 @@ public struct MemoryInfo {
     public let totalBytes: UInt64
     public let usableBytes: UInt64
 
+    /// Byte-level compressor counters from `vm.compressor_*` sysctls.
+    public let compressorInputBytes: UInt64
+    public let compressorCompressedBytes: UInt64
+    public let compressorPoolSizeBytes: UInt64
+
+    /// Reclaim pipeline counters from `vm.page_*` and `vm.vm_page_*` sysctls.
+    /// All values in this group are page counts.
+    public let pageableInternalPages: UInt64
+    public let reusablePages: UInt64
+    public let realtimePages: UInt64
+    public let sharedRegionPages: UInt64
+    public let cleanedPages: UInt64
+    public let freeWanted: UInt64
+    public let pageFreeTargetPages: UInt64
+    public let fileCacheMinPages: UInt64
+
     /// Swap values in KB.
     public let swapTotalKB: UInt64
     public let swapUsedKB: UInt64
@@ -73,6 +89,25 @@ public struct MemoryInfo {
     public var anonymousKB: UInt64 { anonymous * pkb }
     public var compStoredKB: UInt64 { compressorStored * pkb }
     public var compOccupiedKB: UInt64 { compressorOccupied * pkb }
+    public var compInputKB: UInt64 { compressorInputBytes / 1024 }
+    public var compOutputKB: UInt64 { compressorCompressedBytes / 1024 }
+    public var compPoolKB: UInt64 { compressorPoolSizeBytes / 1024 }
+    public var decompressedKB: UInt64 { decompressions * pkb }
+
+    // Reclaim pipeline and cumulative I/O sizes (KB)
+    public var pageableInternalKB: UInt64 { pageableInternalPages * pkb }
+    public var reusablePagesKB: UInt64 { reusablePages * pkb }
+    public var realtimeKB: UInt64 { realtimePages * pkb }
+    public var sharedRegionKB: UInt64 { sharedRegionPages * pkb }
+    public var cleanedKB: UInt64 { cleanedPages * pkb }
+    public var pageFreeTargetKB: UInt64 { pageFreeTargetPages * pkb }
+    public var fileCacheMinKB: UInt64 { fileCacheMinPages * pkb }
+    public var pageInsKB: UInt64 { pageIns * pkb }
+    public var pageOutsKB: UInt64 { pageOuts * pkb }
+    public var swapInsKB: UInt64 { swapIns * pkb }
+    public var swapOutsKB: UInt64 { swapOuts * pkb }
+    public var reactivatedKB: UInt64 { reactivations * pkb }
+    public var purgedKB: UInt64 { purges * pkb }
 
     // Logic layer
     public var kernelKB: UInt64 { wiredKB }
@@ -89,6 +124,11 @@ public struct MemoryInfo {
     }
     public var compRatio: Int {
         compStoredKB > 0 ? Int(compOccupiedKB * 100 / compStoredKB) : 0
+    }
+    /// Accumulated compressor ratio from the byte-level `vm.compressor_*`
+    /// counters. Lower means the compressor stores data more efficiently.
+    public var compAccRatio: Int {
+        compInputKB > 0 ? Int(compOutputKB * 100 / compInputKB) : 0
     }
 
     // Presentation helpers
@@ -124,10 +164,7 @@ public struct MemoryInfo {
         }
         let pageSize = UInt64(pageSizeValue)
         let totalBytes = UInt64(ProcessInfo.processInfo.physicalMemory)
-
-        var usable: UInt64 = 0
-        var usableSize = MemoryLayout<UInt64>.size
-        sysctlbyname("hw.memsize_usable", &usable, &usableSize, nil, 0)
+        let usableBytes = sysctlUInt64("hw.memsize_usable")
 
         var xsu = xsw_usage()
         var xsuSize = MemoryLayout<xsw_usage>.size
@@ -160,11 +197,29 @@ public struct MemoryInfo {
             swapIns: UInt64(vmStat.swapins),
             swapOuts: UInt64(vmStat.swapouts),
             totalBytes: totalBytes,
-            usableBytes: usable,
+            usableBytes: usableBytes,
+            compressorInputBytes: sysctlUInt64("vm.compressor_input_bytes"),
+            compressorCompressedBytes: sysctlUInt64("vm.compressor_compressed_bytes"),
+            compressorPoolSizeBytes: sysctlUInt64("vm.compressor_pool_size"),
+            pageableInternalPages: sysctlUInt64("vm.page_pageable_internal_count"),
+            reusablePages: sysctlUInt64("vm.page_reusable_count"),
+            realtimePages: sysctlUInt64("vm.page_realtime_count"),
+            sharedRegionPages: sysctlUInt64("vm.page_shared_region_count"),
+            cleanedPages: sysctlUInt64("vm.page_cleaned_count"),
+            freeWanted: sysctlUInt64("vm.page_free_wanted"),
+            pageFreeTargetPages: sysctlUInt64("vm.vm_page_free_target"),
+            fileCacheMinPages: sysctlUInt64("vm.vm_page_filecache_min"),
             swapTotalKB: UInt64(xsu.xsu_total) / 1024,
             swapUsedKB: UInt64(xsu.xsu_used) / 1024,
             swapFreeKB: UInt64(xsu.xsu_avail) / 1024
         )
+    }
+
+    private static func sysctlUInt64(_ name: String) -> UInt64 {
+        var value: UInt64 = 0
+        var size = MemoryLayout<UInt64>.size
+        let result = sysctlbyname(name, &value, &size, nil, 0)
+        return result == 0 ? value : 0
     }
 
     /// Formats a KB value using binary units.

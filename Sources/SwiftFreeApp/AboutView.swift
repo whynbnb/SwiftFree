@@ -32,8 +32,8 @@ struct AboutView: View {
 
             Text(
                 settings.text(
-                    "A lightweight macOS memory monitor that separates genuinely used memory from reclaimable memory.",
-                    zh: "一款轻量的 macOS 内存监视器，区分真实占用与可回收内存。"
+                    "A lightweight macOS memory monitor that separates genuinely used memory from reclaimable memory and ranks the top processes.",
+                    zh: "一款轻量的 macOS 内存监视器，区分真实占用与可回收内存，并列出内存占用前列的进程。"
                 )
             )
             .multilineTextAlignment(.center)

@@ -10,6 +10,7 @@ SwiftFree 是一个 macOS 内存使用查看工具。它把内核的原始虚拟
 - **保持语义一致。** Shell、Swift CLI 和 SwiftUI App 使用同一套指标定义和输出结构。
 - **使用原生数据源。** Swift 实现直接调用 Mach 和 sysctl；Shell 版本解析 `sysctl` 与 `vm_stat`。
 - **兼顾人和脚本。** 终端里提供彩色表格，同时提供扁平 CSV/TSV 供工具消费。
+- **找出真正的占用大户。** 使用 `phys_footprint` 列出内存占用前列的进程，支持应用分组以及可选的 RSS/精确模式。
 - **该共享时共享。** Swift 目标共享 `SwiftFreeCore` 库，Shell 脚本仍保持单文件独立。
 
 ## 目录结构
@@ -21,6 +22,7 @@ SwiftFree 是一个 macOS 内存使用查看工具。它把内核的原始虚拟
 | `project.yml` | 用于重新生成 Xcode 工程的 XcodeGen 配置 |
 | `shell/free.sh` | macOS 单文件 Shell 实现 |
 | `Sources/SwiftFreeCore/MemoryInfo.swift` | 共享的 Mach/sysctl 采集与派生指标 |
+| `Sources/SwiftFreeCore/ProcessUsage.swift` | 进程排行采集、分组与 `phys_footprint` 查询 |
 | `Sources/SwiftFreeCli/main.swift` | CLI 参数解析与循环 |
 | `Sources/SwiftFreeCli/Formatter.swift` | CLI Table、CSV、TSV 渲染 |
 | `Sources/SwiftFreeApp/ContentView.swift` | 左右分栏与仪表盘界面 |
@@ -60,7 +62,7 @@ Swift CLI 与 SwiftUI App 共享 `SwiftFreeCore` 库；Shell 脚本保留自己�
 1. **采集**：从 Mach 和 sysctl 获取页面计数器与字节值。
 2. **归一化**：按内核页大小把页面数换算成 KB。
 3. **派生**：计算 `hardware`、`app`、`cache`、`available`、`reusable`、`used` 等面向用户的指标。
-4. **渲染**：输出 Table、CSV、TSV 或 SwiftUI 视图。
+4. **渲染**：输出 Table、CSV、TSV 或 SwiftUI 视图；表格同时给出进程排行。
 5. **重复**：CLI 通过 `-s`/`-c` 循环；App 通过 Timer 定时刷新，窗口或菜单栏可暂停并手动刷新。
 
 ## 三种实现对比
@@ -70,10 +72,11 @@ Swift CLI 与 SwiftUI App 共享 `SwiftFreeCore` 库；Shell 脚本保留自己�
 | 数据来源 | `sysctl` + `vm_stat` 文本 | Mach `host_statistics64` + sysctl | 与 Swift CLI 相同 |
 | 构建 | 无需构建 | `swift build` | `swift build` |
 | 输出 | Table / CSV / TSV | Table / CSV / TSV | 交互式仪表盘 |
+| 进程排行 | 可选 Python 调用 `phys_footprint`，否则 RSS；`--precise` 修正 | `phys_footprint` + 分组/过滤 | `phys_footprint` + 分组 |
 | 循环模式 | `-s`、`-c` | `-s`、`-c` | Timer，1–10 秒 |
 | 颜色控制 | TTY + `NO_COLOR` | 仅 TTY | SwiftUI 颜色 |
 | 最低 macOS | 当前 macOS（含标准命令行工具） | 15 | 15 |
-| 依赖 | `sysctl`、`vm_stat`、`awk`、`sed`、`grep`、`tr`、`bc` | 系统框架之外无依赖 | 系统框架之外无依赖 |
+| 依赖 | `sysctl`、`vm_stat`、`awk`、`sed`、`grep`、`tr`、`bc`；进程详情可选 `python3`/`footprint` | 系统框架之外无依赖 | 系统框架之外无依赖 |
 
 ## 兼容性与范围
 

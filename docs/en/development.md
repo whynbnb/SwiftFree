@@ -127,6 +127,8 @@ parse args
           → swap fields
           → derived metrics
       → print_table / print_csv / print_tsv
+      → print_expert when --expert is set
+      → print_top for the table format
       → sleep if repeating
 ```
 
@@ -135,6 +137,9 @@ Implementation notes:
 - `set -e` makes failures in core commands fatal.
 - `parse_pages` uses `grep`, `awk '{print $NF}'`, and `tr -d '.'` to extract the last numeric token from `vm_stat` lines.
 - The swap parser extracts `total = ...`, `used = ...`, and `free = ...` with a regular expression and converts `K/M/G/T` to KB.
+- `print_top` sends a `ps` snapshot to awk. When `python3` exists, a small `ctypes` helper calls `proc_pid_rusage` and replaces RSS with `phys_footprint`; otherwise RSS is used.
+- `--precise` invokes `/usr/bin/footprint --noCategories` for multi-process groups and parses `Summary Footprint`.
+- Expert rows use the additional `vm.compressor_*`, `vm.page_*`, and `vm.vm_page_*` sysctls.
 - Human-readable formatting uses `bc -l` for division.
 - Color is enabled only when stdout is a TTY and `NO_COLOR` is empty.
 - Table output is printed in full on every iteration; CSV/TSV headers are printed only on the first iteration.
@@ -145,6 +150,7 @@ Implementation notes:
 | File | Responsibility |
 |---|---|
 | `Sources/SwiftFreeCore/MemoryInfo.swift` | Call `host_statistics64` and `sysctlbyname`, expose shared derived metrics |
+| `Sources/SwiftFreeCore/ProcessUsage.swift` | Collect `ps` rows, call `proc_pid_rusage`, group and rank processes |
 | `Sources/SwiftFreeCli/main.swift` | Parse arguments, run the repeat loop, dispatch to formatter |
 | `Sources/SwiftFreeCli/Formatter.swift` | Render table, CSV, and TSV |
 
@@ -154,7 +160,9 @@ Implementation notes:
 - Page counters come from `vm_statistics64_data_t`.
 - `pageSize` comes from `host_page_size`; the mutable `vm_kernel_page_size` global is not concurrency-safe in Swift 6.
 - Total memory comes from `ProcessInfo.processInfo.physicalMemory`.
-- `hw.memsize_usable` and `vm.swapusage` are read with `sysctlbyname`.
+- `hw.memsize_usable`, `vm.swapusage`, `vm.compressor_*`, and `vm.page_*`/`vm.vm_page_*` are read with `sysctlbyname`.
+- Page-shaped sysctl values are multiplied by the kernel page size; byte-shaped compressor values are divided by 1024.
+- `ProcessCollector` runs `ps` for PID/etime/RSS/command, then `proc_pid_rusage(..., RUSAGE_INFO_V4, ...)` for `ri_phys_footprint`. `--precise` invokes `/usr/bin/footprint` for multi-process groups.
 - A failed `host_statistics64` call triggers `fatalError`.
 - Color is based only on `isatty(STDOUT_FILENO)`.
 - `Thread.sleep(forTimeInterval:)` drives repeat mode.
@@ -165,10 +173,12 @@ Implementation notes:
 - `SwiftFreeApp` is the `@main` entry point in `Sources/SwiftFreeApp/SwiftFreeApp.swift`.
 - `AppDelegate` owns the single `MemoryViewModel` and the `StatusBarController`.
 - The app delegate starts monitoring at launch; no view controls the timer lifecycle.
-- `MemoryViewModel` is `@MainActor` and publishes `info`, `interval`, `isLocked`, and `lastUpdated`.
+- `MemoryViewModel` is `@MainActor` and publishes `info`, `interval`, `isLocked`, `lastUpdated`, plus the process snapshot (`processes`, `processGroup`, `processesUpdated`, `isCollectingProcesses`).
 - `startMonitoring()` refreshes immediately and schedules a repeating `Timer`.
 - `setLocked(_:)` invalidates or restarts the timer; `refresh()` still works while locked.
 - `updateInterval(_:)` changes the interval and restarts the timer when monitoring and unlocked.
+- `setProcessCollection(_:)` starts a detached `ProcessCollector` task while the Processes page is visible and cancels it on leave. A generation counter prevents stale results from replacing newer ones.
+- `updateProcessGroup(_:)` changes `auto`/`cmd`/`none` and triggers a fresh process collection.
 - `StatusBarController` builds an `NSStatusItem` with a usage title and an `NSMenu` containing the folded interval submenu, lock, refresh, Settings, About, Restart, and Quit actions.
 - Restart uses `NSWorkspace.OpenConfiguration.createsNewApplicationInstance` and terminates the current process after the new instance launches.
 - The Settings action selector is named `showPreferences`; macOS 26 otherwise attaches a gear image to a selector named `openSettings`.
@@ -179,7 +189,8 @@ Implementation notes:
 - `SettingsView` uses a grouped `Form`; `AppCommands` replaces the standard About, Settings, and Quit entries and opens the corresponding `Window` scenes.
 - `AppCommands` does not observe settings changes, so `AppDelegate.updateAppMenuTitles()` rewrites the About/Settings/Quit titles when the language changes.
 - The app imports `SwiftFreeCore` and uses the same formulas as the CLI.
-- The UI is a `NavigationSplitView` with a sidebar and a detail `ScrollView` containing the overview, detail, physical, and compression sections.
+- The UI is a `NavigationSplitView` with a sidebar and a detail `ScrollView` containing the overview, processes, physical, and compression sections.
+- The Processes page renders a top-10 table with a segmented app/command/process grouping control; the vm_stat page adds compressor, reclaim, cumulative-I/O, event, and object-cache tables.
 - The sidebar keeps the native translucent material; the detail pane uses an opaque `controlBackgroundColor` background.
 
 ## 7. Implementation comparison
@@ -191,6 +202,7 @@ Implementation notes:
 | Shared code | None | `SwiftFreeCore` | `SwiftFreeCore` |
 | Human formatting | `bc` | Swift `String(format:)` | Swift `String(format:)` |
 | CSV/TSV | Yes | Yes | No |
+| Top processes | Optional Python + footprint fallback | `proc_pid_rusage` + footprint | `proc_pid_rusage` |
 | Repeat mechanism | `sleep` loop | `Thread.sleep` loop | `Timer` |
 | Color control | TTY + `NO_COLOR` | TTY only | SwiftUI colors |
 | Acquisition failure handling | Non-zero exit / failed parse | `fatalError` | `fatalError` |
@@ -215,6 +227,9 @@ Also verify:
 - `-c 3` produces exactly three rows.
 - `-c` without `-s` uses a one-second interval.
 - The header appears only once in repeated CSV/TSV mode.
+- `--top 3` produces three rows, `--top 0` hides the section, and `--top all --filter <term>` filters correctly.
+- `--group auto`, `cmd`, and `none` produce different row counts as expected.
+- `--expert` appends the `comp`, `disk`, `pageq`, `misc`, and `faults` rows.
 - `NO_COLOR=1` disables shell colors.
 - Piping the Swift CLI disables colors.
 

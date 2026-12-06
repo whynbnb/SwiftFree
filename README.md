@@ -15,8 +15,8 @@
 A macOS memory usage viewer, extracted from [`x free`](https://github.com/x-cmd/x-cmd) and reimplemented as three standalone tools:
 
 - **Shell** — single-file script, no build step
-- **Swift CLI** — native Mach API, script-friendly
-- **SwiftUI app** — live memory dashboard with a translucent sidebar, menu bar readout, and theme/language settings
+- **Swift CLI** — native Mach API, script-friendly, with top-process and expert views
+- **SwiftUI app** — live memory dashboard with a translucent sidebar, menu bar readout, top processes, and theme/language settings
 
 Swift targets require macOS 15+ and Swift 6+. The shell script needs only standard macOS tools.
 

@@ -14,8 +14,17 @@ final class MemoryViewModel: ObservableObject {
     @Published private(set) var isLocked = false
     @Published private(set) var lastUpdated: Date?
 
+    /// Top-memory processes, collected only while the Processes page is visible.
+    @Published private(set) var processes: [ProcessUsage] = []
+    @Published private(set) var processGroup: ProcessGrouping = .auto
+    @Published private(set) var processesUpdated: Date?
+    @Published private(set) var isCollectingProcesses = false
+
     private var timer: Timer?
     private var isMonitoring = false
+    private var processCollectionEnabled = false
+    private var processCollectionTask: Task<Void, Never>?
+    private var processGeneration = 0
 
     func startMonitoring() {
         isMonitoring = true
@@ -32,6 +41,60 @@ final class MemoryViewModel: ObservableObject {
     func refresh() {
         info = MemoryInfo.collect()
         lastUpdated = Date()
+        if processCollectionEnabled {
+            refreshProcesses()
+        }
+    }
+
+    // MARK: - Process list
+
+    /// Starts or stops collecting the top-memory process list. The app only
+    /// pays for `ps` + `proc_pid_rusage` while the Processes page is visible.
+    func setProcessCollection(_ enabled: Bool) {
+        guard enabled != processCollectionEnabled else { return }
+        processCollectionEnabled = enabled
+
+        if enabled {
+            refreshProcesses()
+        } else {
+            processCollectionTask?.cancel()
+            processCollectionTask = nil
+            isCollectingProcesses = false
+            processGeneration += 1
+        }
+    }
+
+    func updateProcessGroup(_ group: ProcessGrouping) {
+        guard group != processGroup else { return }
+        processGroup = group
+        if processCollectionEnabled {
+            refreshProcesses()
+        }
+    }
+
+    private func refreshProcesses() {
+        guard processCollectionEnabled else { return }
+
+        processCollectionTask?.cancel()
+        processGeneration += 1
+        let generation = processGeneration
+        let grouping = processGroup
+        isCollectingProcesses = true
+
+        processCollectionTask = Task.detached(priority: .utility) { [weak self] in
+            let snapshot = ProcessCollector.collect(top: 10, grouping: grouping)
+            guard !Task.isCancelled else { return }
+            await MainActor.run { [weak self] in
+                self?.applyProcesses(snapshot, generation: generation)
+            }
+        }
+    }
+
+    private func applyProcesses(_ snapshot: ProcessSnapshot, generation: Int) {
+        guard generation == processGeneration else { return }
+        processes = snapshot.processes
+        processesUpdated = snapshot.updated
+        isCollectingProcesses = false
     }
 
     func updateInterval(_ newInterval: TimeInterval) {

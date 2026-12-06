@@ -57,10 +57,11 @@ The bundle is not code-signed or notarized. It is intended for local use; distri
 | `Sources/SwiftFreeApp/AppSettings.swift` | Persisted theme, language, and menu bar preferences; UI strings |
 | `Sources/SwiftFreeApp/StatusBarController.swift` | Menu bar status item, interval submenu, lock and refresh actions |
 | `Sources/SwiftFreeApp/ContentView.swift` | Sidebar/detail split view and dashboard sections |
-| `Sources/SwiftFreeApp/MemoryViewModel.swift` | Timer-driven refresh, lock state, and published snapshot |
+| `Sources/SwiftFreeApp/MemoryViewModel.swift` | Timer-driven refresh, lock state, process-list collection, and published snapshot |
 | `Sources/SwiftFreeApp/SettingsView.swift` | Settings window: appearance, language, menu bar |
 | `Sources/SwiftFreeApp/AboutView.swift` | About window: icon, version, link, MIT notice |
 | `Sources/SwiftFreeCore/MemoryInfo.swift` | Shared Mach/sysctl collection and derived metrics |
+| `Sources/SwiftFreeCore/ProcessUsage.swift` | Top-process collection, grouping, and `phys_footprint` lookup |
 
 The app imports `SwiftFreeCore`; it does not carry a second copy of the metric model.
 
@@ -92,16 +93,17 @@ Details:
 - Locking pauses automatic refresh without clearing the current values.
 - Theme, language, and menu bar visibility are persisted in `UserDefaults`.
 - The selected interval and lock state are not persisted across launches.
-- `MemoryViewModel` is marked `@MainActor`; collection runs on the main actor.
+- `MemoryViewModel` is marked `@MainActor`; memory collection runs on the main actor.
+- The top-process list is collected only while the Processes page is visible. `setProcessCollection(_:)` starts and stops a background task, and a generation counter discards stale results when the page is left or the grouping changes.
 
 ## 6. UI structure
 
 The main window uses a two-column `NavigationSplitView` with a minimum size of `720 × 520` and content-size-based window resizability.
 
-- **Sidebar** — section list with `Overview` and `vm_stat`; new monitors can be added as additional `AppSection` cases.
+- **Sidebar** — section list with `Overview`, `Processes`, and `vm_stat`; new monitors can be added as additional `AppSection` cases.
 - **Detail** — a vertical `ScrollView` with the dashboard sections below.
 
-The window uses the standard macOS split-view look: the sidebar has a native translucent material, while the detail pane uses the opaque window background. Summary cards use `.ultraThinMaterial` with a subtle border.
+The window uses the standard macOS split-view look: the sidebar has a native translucent material, while the detail pane uses the opaque `controlBackgroundColor`. Summary cards use `.ultraThinMaterial` with a subtle border.
 
 ### Memory Overview
 
@@ -119,6 +121,16 @@ hardware  wired  compressed  app  purgeable  cache  available
 
 Non-reclaimable values use red tones; reclaimable values use green.
 
+### Processes
+
+The `Processes` page shows the top 10 memory consumers, matching the upstream `x free --top` view:
+
+- Memory is `phys_footprint` from `proc_pid_rusage`, the same measure Activity Monitor uses. The CLI can switch to RSS with `--rss`; the app always uses the physical footprint.
+- Grouping defaults to **App**: helper processes inside an `.app` bundle are merged, so an app appears once with a process count. The segmented control also offers **Command** (group by executable path) and **Process** (one row per PID).
+- Columns are rank, `MEM`, share of physical memory, process count, elapsed time, and process name.
+- Hovering a row shows the full command line and the PIDs it represents.
+- Collection only runs while this page is visible, so leaving the page stops `ps` and `proc_pid_rusage` work.
+
 ### vm_stat summary
 
 The Overview dashboard shows a compact physical-layer grid:
@@ -134,6 +146,9 @@ Its heading has a **View all** link that opens the full `vm_stat` page.
 The sidebar's `vm_stat` entry opens a dedicated page with the raw `vm_statistics64` counters:
 
 - **Pages** — `free`, `active`, `inactive`, `speculative`, `throttled`, `wired down`, `purgeable`, `file-backed`, `anonymous`, `stored in compressor`, `occupied by compressor`. Each row shows the page count, its human-readable size, and its share of total physical pages. Counters overlap, so the shares do not add up to 100%; `stored in compressor` has no share because it is an original-data size rather than a physical page count.
+- **Compressor (sysctl)** — `acc-in`, `acc-out`, `acc-ratio`, `pool-limit`, and `decompressed`, sourced from `vm.compressor_*` and `vm_statistics64`.
+- **Reclaim pipeline (sysctl)** — `pageable internal`, `reusable pages`, `cleaned`, `cache minimum`, `free target`, `free wanted`, `shared region`, and `realtime`, sourced from `vm.page_*` and `vm.vm_page_*`.
+- **Cumulative I/O and page lifecycle** — `page-in`, `page-out`, `swap-in`, `swap-out`, `reactivated`, and `purged`, shown as cumulative sizes since boot.
 - **Events since boot** — `translation faults`, `copy-on-write`, `zero filled`, `reactivated`, `purged`, `compressions`, `decompressions`, `pageins`, `pageouts`, `swapins`, `swapouts`.
 - **Object cache** — `object lookups`, `object hits`. These are provided by `vm_statistics64` but not printed by the `vm_stat` command.
 
@@ -195,6 +210,7 @@ Theme, language, and menu bar visibility persist across launches. The refresh in
 | Reclaimable values | Green |
 | Non-reclaimable values | Red or dim red |
 | Physical-layer values | Secondary, except free/throttled in green |
+| Process memory | Green < 100 MiB, orange 100–500 MiB, purple 500 MiB–1 GiB, red ≥ 1 GiB |
 
 These thresholds are presentation-only; they do not change the underlying metrics.
 
@@ -243,6 +259,7 @@ The asset catalog and source image are tracked in git. There is no longer a root
 - Theme, language, and menu bar visibility persist; the interval and lock state reset on launch.
 - Third-party menu bar managers can hide the status item until it is allowed in their settings.
 - No CSV/TSV export in the app.
+- The Processes page always uses `phys_footprint` and sums grouped processes; the CLI's `--rss` and `--precise` switches are not exposed in the app.
 - `MemoryInfo.collect()` calls `fatalError` if `host_statistics64` fails; there is no in-app recovery path.
 - The app has no tests, sandbox entitlements, signing, or notarization configuration.
 

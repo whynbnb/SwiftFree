@@ -10,6 +10,7 @@ The project is a standalone extraction of the `x free` module from [`x-cmd`](htt
 - **Keep semantics consistent.** The shell script, Swift CLI, and SwiftUI app use the same metric definitions and output structure.
 - **Use native data sources.** The Swift implementations call Mach and sysctl directly. The shell version parses `sysctl` and `vm_stat`.
 - **Support both humans and scripts.** Provide a colored table for terminals and flat CSV/TSV for tooling.
+- **Rank the real consumers.** Show the top memory processes using `phys_footprint`, with app grouping and optional RSS/precise modes.
 - **Share where it helps.** The Swift targets share the `SwiftFreeCore` library, while the shell script remains a standalone single file.
 
 ## Repository layout
@@ -21,6 +22,7 @@ The project is a standalone extraction of the `x free` module from [`x-cmd`](htt
 | `project.yml` | XcodeGen specification used to regenerate the project |
 | `shell/free.sh` | Single-file shell implementation for macOS |
 | `Sources/SwiftFreeCore/MemoryInfo.swift` | Shared Mach/sysctl collection and derived metrics |
+| `Sources/SwiftFreeCore/ProcessUsage.swift` | Top-process collection, grouping, and `phys_footprint` lookup |
 | `Sources/SwiftFreeCli/main.swift` | CLI argument parsing and repeat loop |
 | `Sources/SwiftFreeCli/Formatter.swift` | CLI table, CSV, and TSV rendering |
 | `Sources/SwiftFreeApp/ContentView.swift` | Sidebar/detail split view and dashboard UI |
@@ -60,7 +62,7 @@ The Swift CLI and SwiftUI app share the `SwiftFreeCore` library. The shell scrip
 1. **Collect** page counters and byte values from Mach and sysctl.
 2. **Normalize** pages to KB using the kernel page size.
 3. **Derive** human-oriented metrics such as `hardware`, `app`, `cache`, `available`, `reusable`, and `used`.
-4. **Render** the result as a table, CSV, TSV, or SwiftUI view.
+4. **Render** the result as a table, CSV, TSV, or SwiftUI view; the table also ranks the top processes.
 5. **Repeat** when requested: the CLI loops on `-s`/`-c`; the app refreshes on a timer, which the window or menu bar can pause and refresh manually.
 
 ## Three implementations at a glance
@@ -70,10 +72,11 @@ The Swift CLI and SwiftUI app share the `SwiftFreeCore` library. The shell scrip
 | Data source | `sysctl` + `vm_stat` text | Mach `host_statistics64` + sysctl | Same as Swift CLI |
 | Build | None | `swift build` | `swift build` |
 | Output | Table / CSV / TSV | Table / CSV / TSV | Interactive dashboard |
+| Top processes | `phys_footprint` via optional Python, else RSS; `--precise` refinement | `phys_footprint` + grouping/filter | `phys_footprint` + grouping |
 | Repeat mode | `-s`, `-c` | `-s`, `-c` | Timer, 1–10 s |
 | Color control | TTY + `NO_COLOR` | TTY only | SwiftUI colors |
 | Minimum macOS | Current macOS with standard tools | 15 | 15 |
-| Dependencies | `sysctl`, `vm_stat`, `awk`, `sed`, `grep`, `tr`, `bc` | None beyond system frameworks | None beyond system frameworks |
+| Dependencies | `sysctl`, `vm_stat`, `awk`, `sed`, `grep`, `tr`, `bc`; optional `python3`/`footprint` for process detail | None beyond system frameworks | None beyond system frameworks |
 
 ## Compatibility and scope
 

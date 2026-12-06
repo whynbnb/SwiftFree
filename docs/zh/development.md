@@ -127,6 +127,8 @@ swift scripts/generate-icon.swift
           → Swap 字段
           → 派生指标
       → print_table / print_csv / print_tsv
+      → --expert 时 print_expert
+      → 表格模式下 print_top
       → 需要重复时 sleep
 ```
 
@@ -135,6 +137,9 @@ swift scripts/generate-icon.swift
 - 启用 `set -e`，核心命令失败会终止脚本。
 - `parse_pages` 使用 `grep`、`awk '{print $NF}'` 和 `tr -d '.'` 提取 `vm_stat` 行尾数字。
 - Swap 解析器用正则提取 `total = ...`、`used = ...`、`free = ...`，并把 `K/M/G/T` 换算为 KB。
+- `print_top` 把 `ps` 快照交给 awk。系统存在 `python3` 时，小的 `ctypes` 辅助程序调用 `proc_pid_rusage`，用 `phys_footprint` 替换 RSS；否则使用 RSS。
+- `--precise` 对多进程分组调用 `/usr/bin/footprint --noCategories` 并解析 `Summary Footprint`。
+- 专家行使用额外的 `vm.compressor_*`、`vm.page_*` 与 `vm.vm_page_*` sysctl。
 - 人类可读格式化使用 `bc -l` 做除法。
 - 只在 stdout 是 TTY 且 `NO_COLOR` 为空时启用颜色。
 - Table 每次迭代都完整输出；CSV/TSV 表头只在第一次输出。
@@ -145,6 +150,7 @@ swift scripts/generate-icon.swift
 | 文件 | 职责 |
 |---|---|
 | `Sources/SwiftFreeCore/MemoryInfo.swift` | 调用 `host_statistics64` 和 `sysctlbyname`，暴露共享派生指标 |
+| `Sources/SwiftFreeCore/ProcessUsage.swift` | 采集 `ps` 行、调用 `proc_pid_rusage`、分组并排序进程 |
 | `Sources/SwiftFreeCli/main.swift` | 解析参数、执行循环、分发给 Formatter |
 | `Sources/SwiftFreeCli/Formatter.swift` | 渲染 Table、CSV、TSV |
 
@@ -154,7 +160,9 @@ swift scripts/generate-icon.swift
 - 页面计数器来自 `vm_statistics64_data_t`。
 - `pageSize` 来自 `host_page_size`；可变全局变量 `vm_kernel_page_size` 在 Swift 6 下不满足并发安全。
 - 总内存来自 `ProcessInfo.processInfo.physicalMemory`。
-- `hw.memsize_usable` 和 `vm.swapusage` 通过 `sysctlbyname` 读取。
+- `hw.memsize_usable`、`vm.swapusage`、`vm.compressor_*` 与 `vm.page_*`/`vm.vm_page_*` 通过 `sysctlbyname` 读取。
+- 页面形态的 sysctl 值乘以内核页大小；字节形态的压缩器值除以 1024。
+- `ProcessCollector` 运行 `ps` 获取 PID/运行时长/RSS/命令行，再用 `proc_pid_rusage(..., RUSAGE_INFO_V4, ...)` 读取 `ri_phys_footprint`。`--precise` 会对多进程分组调用 `/usr/bin/footprint`。
 - `host_statistics64` 失败会触发 `fatalError`。
 - 颜色只根据 `isatty(STDOUT_FILENO)` 判断。
 - 重复模式使用 `Thread.sleep(forTimeInterval:)`。
@@ -165,10 +173,12 @@ swift scripts/generate-icon.swift
 - `SwiftFreeApp` 是 `Sources/SwiftFreeApp/SwiftFreeApp.swift` 中的 `@main` 入口。
 - `AppDelegate` 持有唯一的 `MemoryViewModel` 和 `StatusBarController`。
 - App 启动时由 AppDelegate 开始监控，视图不再控制 Timer 生命周期。
-- `MemoryViewModel` 标记为 `@MainActor`，发布 `info`、`interval`、`isLocked`、`lastUpdated`。
+- `MemoryViewModel` 标记为 `@MainActor`，发布 `info`、`interval`、`isLocked`、`lastUpdated`，以及进程快照 `processes`、`processGroup`、`processesUpdated`、`isCollectingProcesses`。
 - `startMonitoring()` 立即刷新并创建一个重复 `Timer`。
 - `setLocked(_:)` 暂停或重启 Timer；锁定期间 `refresh()` 仍可手动刷新。
 - `updateInterval(_:)` 修改间隔，并在监控中且未锁定时重启 Timer。
+- `setProcessCollection(_:)` 在“进程”页面可见时启动后台 `ProcessCollector` 任务，离开页面时取消；代数计数器会丢弃过期结果。
+- `updateProcessGroup(_:)` 切换 `auto`/`cmd`/`none` 并立即重新采集。
 - `StatusBarController` 创建 `NSStatusItem`，标题显示使用率，`NSMenu` 中折叠间隔子菜单、锁定、刷新、设置、关于、重启和退出操作。
 - 重启使用 `NSWorkspace.OpenConfiguration.createsNewApplicationInstance`，新实例启动后退出当前进程。
 - 设置项的 selector 使用 `showPreferences`；macOS 26 会为名为 `openSettings` 的 selector 自动添加齿轮图标，因此改名后菜单不再显示齿轮。
@@ -179,7 +189,8 @@ swift scripts/generate-icon.swift
 - `SettingsView` 使用分组 `Form`；`AppCommands` 替换系统关于/设置/退出菜单项并打开对应 `Window` 场景。
 - `AppCommands` 不会响应设置变化，因此 `AppDelegate.updateAppMenuTitles()` 在语言切换时直接改写关于/设置/退出标题。
 - App 通过 `import SwiftFreeCore` 使用与 CLI 相同的公式。
-- 界面是 `NavigationSplitView`，左侧为侧边栏，右侧 `ScrollView` 包含概览、逻辑层、物理层、压缩分区。
+- 界面是 `NavigationSplitView`，左侧为侧边栏，右侧 `ScrollView` 包含概览、进程、物理层、压缩分区。
+- “进程”页面用分段控件切换应用/命令/进程分组，渲染前 10 行；`vm_stat` 页面增加压缩器、回收管线、累计 I/O、事件与对象缓存表格。
 - 左侧栏保留系统原生半透明材质；右侧详情使用不透明的 `controlBackgroundColor` 背景。
 
 ## 7. 实现对比
@@ -191,6 +202,7 @@ swift scripts/generate-icon.swift
 | 共享代码 | 无 | `SwiftFreeCore` | `SwiftFreeCore` |
 | 人类格式化 | `bc` | Swift `String(format:)` | Swift `String(format:)` |
 | CSV/TSV | 支持 | 支持 | 不支持 |
+| 进程排行 | 可选 Python + footprint 兜底 | `proc_pid_rusage` + footprint | `proc_pid_rusage` |
 | 重复机制 | `sleep` 循环 | `Thread.sleep` 循环 | `Timer` |
 | 颜色控制 | TTY + `NO_COLOR` | 仅 TTY | SwiftUI 颜色 |
 | 采集失败处理 | 非零退出 / 解析失败 | `fatalError` | `fatalError` |
@@ -215,6 +227,9 @@ swift build -c release --product SwiftFreeCli
 - `-c 3` 恰好输出三行。
 - `-c` 不带 `-s` 时使用 1 秒间隔。
 - 重复 CSV/TSV 模式下表头只出现一次。
+- `--top 3` 输出三行，`--top 0` 隐藏该段，`--top all --filter <词>` 能正确过滤。
+- `--group auto`、`cmd`、`none` 的行数符合预期。
+- `--expert` 会追加 `comp`、`disk`、`pageq`、`misc`、`faults` 行。
 - `NO_COLOR=1` 能禁用 Shell 颜色。
 - 管道输出 Swift CLI 时颜色被禁用。
 

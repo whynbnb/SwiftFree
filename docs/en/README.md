@@ -11,9 +11,9 @@ Detailed guides for the SwiftFree macOS memory viewer.
 | Guide | What it covers |
 |---|---|
 | [Overview](overview.md) | Purpose, design goals, repository layout, data flow |
-| [Memory model](memory-model.md) | Raw counters, derived metrics, formulas, interpretation |
-| [CLI reference](cli.md) | Options, loop behavior, table/CSV/TSV output |
-| [SwiftUI app](app.md) | UI structure, refresh lifecycle, app bundle |
+| [Memory model](memory-model.md) | Raw counters, derived metrics, formulas, top-process accounting, interpretation |
+| [CLI reference](cli.md) | Options, loop behavior, table/CSV/TSV output, top processes, expert counters |
+| [SwiftUI app](app.md) | UI structure, refresh lifecycle, top processes, app bundle |
 | [Development](development.md) | Build, implementation details, limitations, troubleshooting |
 
 ## Reading order

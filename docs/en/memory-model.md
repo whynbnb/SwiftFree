@@ -8,7 +8,7 @@ All internal arithmetic is performed in **kilobytes (KB)**. The terminal table f
 
 ### Swift CLI and SwiftUI app
 
-The Swift implementations collect data with two native APIs:
+The Swift implementations collect system-wide memory data with two native APIs:
 
 - `host_statistics64(..., HOST_VM_INFO64, ...)` for page counters.
 - `sysctlbyname(...)` for memory size and swap information.
@@ -24,6 +24,16 @@ The shell implementation collects the same information from command output:
 - `vm_stat`
 
 It parses the English labels emitted by `vm_stat`.
+
+### Top-process collector
+
+The process ranking uses different sources:
+
+- `ps -ax -o pid=,etime=,rss=,command=` for PID, elapsed time, RSS, and the command line.
+- `proc_pid_rusage(pid, RUSAGE_INFO_V4, ...)` for `ri_phys_footprint`, the physical footprint used by Activity Monitor.
+- `/usr/bin/footprint --noCategories` for `--precise`, which deduplicates shared memory across the PIDs in one group.
+
+The shell implementation optionally calls `proc_pid_rusage` through `python3` and `ctypes`; when Python is unavailable it falls back to RSS.
 
 ## 2. Raw counters
 
@@ -46,6 +56,17 @@ It parses the English labels emitted by `vm_stat`.
 | `swapTotal` | `xsw_usage.xsu_total` | `vm.swapusage` `total` | Total swap |
 | `swapUsed` | `xsw_usage.xsu_used` | `vm.swapusage` `used` | Used swap |
 | `swapFree` | `xsw_usage.xsu_avail` | `vm.swapusage` `free` | Available swap |
+| `compressorInputBytes` | `vm.compressor_input_bytes` | same sysctl | Bytes submitted to the compressor since boot |
+| `compressorCompressedBytes` | `vm.compressor_compressed_bytes` | same sysctl | Bytes produced by the compressor since boot |
+| `compressorPoolSizeBytes` | `vm.compressor_pool_size` | same sysctl | Compressor pool size limit |
+| `pageableInternalPages` | `vm.page_pageable_internal_count` | same sysctl | Pageable internal pages |
+| `reusablePages` | `vm.page_reusable_count` | same sysctl | Pages considered reusable |
+| `realtimePages` | `vm.page_realtime_count` | same sysctl | Pages reserved for realtime work |
+| `sharedRegionPages` | `vm.page_shared_region_count` | same sysctl | Shared-region pages |
+| `cleanedPages` | `vm.page_cleaned_count` | same sysctl | Pages already cleaned for reuse |
+| `freeWanted` | `vm.page_free_wanted` | same sysctl | Free pages currently wanted |
+| `pageFreeTargetPages` | `vm.vm_page_free_target` | same sysctl | Free-page target maintained by the VM |
+| `fileCacheMinPages` | `vm.vm_page_filecache_min` | same sysctl | Minimum file-cache watermark |
 
 `MemoryInfo` also captures cumulative event counters: `zero_fill_count`, `reactivations`, `pageins`, `pageouts`, `faults`, `cow_faults`, `lookups`, `hits`, `purges`, `decompressions`, `compressions`, `swapins`, and `swapouts`. These are page or event counts shown on the app's `vm_stat` page; they do not participate in the derived KB metrics.
 
@@ -83,6 +104,28 @@ compSavedKB    = max(compStoredKB - compOccupiedKB, 0)
 compRatio      = compStoredKB > 0
                  ? floor(compOccupiedKB × 100 / compStoredKB)
                  : 0
+
+compInputKB    = compressorInputBytes / 1024
+compOutputKB   = compressorCompressedBytes / 1024
+compPoolKB     = compressorPoolSizeBytes / 1024
+compAccRatio   = compInputKB > 0
+                 ? floor(compOutputKB × 100 / compInputKB)
+                 : 0
+decompressedKB = decompressions × pageKB
+
+pageableInternalKB = pageableInternalPages × pageKB
+reusablePagesKB    = reusablePages × pageKB
+realtimeKB         = realtimePages × pageKB
+sharedRegionKB     = sharedRegionPages × pageKB
+cleanedKB          = cleanedPages × pageKB
+pageFreeTargetKB   = pageFreeTargetPages × pageKB
+fileCacheMinKB     = fileCacheMinPages × pageKB
+pageInsKB          = pageIns × pageKB
+pageOutsKB         = pageOuts × pageKB
+swapInsKB          = swapIns × pageKB
+swapOutsKB         = swapOuts × pageKB
+reactivatedKB      = reactivations × pageKB
+purgedKB           = purges × pageKB
 
 usedPercent    = usedKB / totalKB × 100
 swapUsedPercent = swapUsedKB / swapTotalKB × 100   (app only)
@@ -158,6 +201,18 @@ These are the kernel's own categories. They are useful for understanding where t
 
 A ratio of `53%` means the compressor uses 53% of the original size and saves about 47%.
 
+### Top processes
+
+The process view is intentionally separate from the system-wide memory model:
+
+- **`MEM` (`phys_footprint`)** is the physical footprint reported by `proc_pid_rusage`. It is the same measure Activity Monitor uses and includes compressed and IOKit-backed memory.
+- **`RSS`** is the resident set size from `ps`. It counts shared pages once per process, so summing RSS across processes can exceed physical memory. `--rss` selects this mode.
+- **Group memory** is the sum of the member processes' `phys_footprint` values. Grouping does not remove shared memory by itself; that is what `--precise` does with `footprint`'s `Summary Footprint`.
+- **Grouping** uses the upstream rules: `auto` merges helpers inside `/Applications` and `/System/Applications` app bundles; `cmd` groups by executable path; `none` keeps one PID per row.
+- **Elapsed** for a group is the oldest member's elapsed time, not the sum.
+
+The app always uses `phys_footprint` and sums grouped processes. The CLI exposes `--rss` and `--precise` for the other two modes.
+
 ## 6. Caveats and edge cases
 
 - **Page size varies.** Apple Silicon typically uses 16 KiB pages; Intel Macs may use 4 KiB. SwiftFree always uses the kernel-reported page size instead of assuming 4 KiB.
@@ -167,6 +222,8 @@ A ratio of `53%` means the compressor uses 53% of the original size and saves ab
 - **`appKB` is clamped in Swift.** If a snapshot ever reported `purgeable > anonymous`, `appKB` falls back to `0` instead of trapping on unsigned subtraction.
 - **Speculative pages are not part of `available`.** They appear in the physical layer, and depending on whether they are file-backed or anonymous they contribute to `cache` or `app`.
 - **The shell parser depends on English `vm_stat` labels.** It is intended for standard macOS output, not localized or reformatted text.
+- **The shell process fast path is optional.** Accurate `phys_footprint` values require `python3`; without it the shell falls back to RSS, and `--precise` can still correct grouped rows.
+- **Compressor and I/O accumulators are since boot.** `acc-in`, `acc-out`, `decompressed`, `page-in`, and similar expert values are cumulative totals, not current usage.
 - **CSV/TSV omit `total` and `hardware`.** Consumers that need percentages must obtain the total separately or derive it from the machine.
 
 ## 7. Units
