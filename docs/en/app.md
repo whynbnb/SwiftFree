@@ -109,8 +109,9 @@ The window uses the standard macOS split-view look: the sidebar has a native tra
 ### Memory Overview
 
 - Three summary cards: `Total`, `Used`, `Reusable`.
-- A usage bar based on `usedPercent`.
+- A usage bar based on `usedPercent`, with ticks and labels at `50%` and `80%`, `0` at the start, and the total memory at the end.
 - Three swap cards: `Swap Total`, `Swap Used`, `Swap Free`.
+- A swap bar based on `swapUsedPercent`, with the same `50%` / `80%` ticks and the total swap at the end.
 - A **Memory Pressure** card: the kernel level badge (`Normal` / `Warning` / `Critical`), the pressure percentage (`100 - kern.memorystatus_level`), and a coloured bar with ticks at `50%` and `66%`. The info button explains the concept and the two sysctls; the bar fill and badge follow the kernel level (green / amber / red).
 
 ### Detail (Logic Layer)
@@ -211,7 +212,7 @@ Theme, language, and menu bar visibility persist across launches. The Processes 
 | Element | Rule |
 |---|---|
 | Used memory card and usage bar | Green ≤ 50%, yellow 50–80%, red > 80% |
-| Swap Used card | Red when swap usage is above 50%, otherwise secondary |
+| Swap Used card and swap bar | Same thresholds: green ≤ 50%, yellow 50–80%, red > 80% |
 | Reclaimable values | Green |
 | Non-reclaimable values | Red or dim red |
 | Physical-layer values | Secondary, except free/throttled in green |

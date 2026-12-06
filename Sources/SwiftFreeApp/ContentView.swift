@@ -149,17 +149,11 @@ struct ContentView: View {
                 }
 
                 // Usage bar
-                GeometryReader { geo in
-                    let pct = min(m.usedPercent / 100.0, 1.0)
-                    ZStack(alignment: .leading) {
-                        RoundedRectangle(cornerRadius: 4)
-                            .fill(Color.primary.opacity(0.1))
-                        RoundedRectangle(cornerRadius: 4)
-                            .fill(usageColor(m.usedPercent))
-                            .frame(width: geo.size.width * pct)
-                    }
-                }
-                .frame(height: 8)
+                usageBar(
+                    fraction: m.usedPercent / 100,
+                    color: usageColor(m.usedPercent),
+                    total: MemoryInfo.humanReadable(m.totalKB)
+                )
 
                 // Swap
                 HStack(spacing: 20) {
@@ -167,15 +161,65 @@ struct ContentView: View {
                     memCard(
                         settings.text("Swap Used", zh: "Swap 已用"),
                         m.swapUsedKB,
-                        color: m.swapUsedPercent > 50 ? .red : .secondary
+                        color: usageColor(m.swapUsedPercent)
                     )
                     memCard(settings.text("Swap Free", zh: "Swap 可用"), m.swapFreeKB, color: .green)
                 }
+
+                usageBar(
+                    fraction: m.swapUsedPercent / 100,
+                    color: usageColor(m.swapUsedPercent),
+                    total: MemoryInfo.humanReadable(m.swapTotalKB)
+                )
 
                 memoryPressureView(m)
             }
         } else {
             ProgressView(settings.text("Collecting...", zh: "正在采集…"))
+        }
+    }
+
+    // MARK: - Usage bars
+
+    /// A horizontal usage bar with ticks at the 50% and 80% colour thresholds.
+    /// The axis labels show the threshold percentages and the total at the end.
+    private func usageBar(fraction: Double, color: Color, total: String) -> some View {
+        let clamped = min(max(fraction, 0), 1)
+        return VStack(spacing: 2) {
+            GeometryReader { geo in
+                ZStack(alignment: .leading) {
+                    RoundedRectangle(cornerRadius: 4)
+                        .fill(Color.primary.opacity(0.1))
+                    RoundedRectangle(cornerRadius: 4)
+                        .fill(color)
+                        .frame(width: geo.size.width * clamped)
+                    ForEach([0.5, 0.8], id: \.self) { tick in
+                        Rectangle()
+                            .fill(Color.primary.opacity(0.35))
+                            .frame(width: 1)
+                            .offset(x: geo.size.width * tick)
+                    }
+                }
+            }
+            .frame(height: 8)
+
+            GeometryReader { geo in
+                ZStack {
+                    ForEach([0.5, 0.8], id: \.self) { tick in
+                        Text("\(Int((tick * 100).rounded()))%")
+                            .position(x: geo.size.width * tick, y: 6)
+                    }
+                }
+                .overlay(alignment: .leading) {
+                    Text("0")
+                }
+                .overlay(alignment: .trailing) {
+                    Text(total)
+                }
+            }
+            .font(.caption2.monospacedDigit())
+            .foregroundStyle(.tertiary)
+            .frame(height: 12)
         }
     }
 

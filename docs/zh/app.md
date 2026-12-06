@@ -109,8 +109,9 @@ AppDelegate.applicationDidFinishLaunching
 ### Memory Overview
 
 - 三张概览卡片：`Total`、`Used`、`Reusable`。
-- 基于 `usedPercent` 的使用率进度条。
+- 基于 `usedPercent` 的使用率进度条，带 `50%`、`80%` 刻度与标签，起点为 `0`，末端显示总内存。
 - 三张 Swap 卡片：`Swap Total`、`Swap Used`、`Swap Free`。
+- 基于 `swapUsedPercent` 的 Swap 进度条，同样带 `50%`、`80%` 刻度，末端显示 Swap 总量。
 - **内存压力** 卡片：内核等级徽标（`正常` / `警告` / `严重`）、压力百分比（`100 - kern.memorystatus_level`），以及带 `50%`、`66%` 刻度的彩色压力条。信息按钮解释概念与两个 sysctl；压力条填充和徽标颜色跟随内核等级（绿 / 橙 / 红）。
 
 ### Detail（逻辑层）
@@ -211,7 +212,7 @@ hardware  wired  compressed  active  inactive  spec  free  throt
 | 元素 | 规则 |
 |---|---|
 | Used 卡片与进度条 | ≤ 50% 绿色，50–80% 黄色，> 80% 红色 |
-| Swap Used 卡片 | Swap 使用率超过 50% 时红色，否则次要色 |
+| Swap Used 卡片与 Swap 进度条 | 相同阈值：≤ 50% 绿色，50–80% 黄色，> 80% 红色 |
 | 可回收项 | 绿色 |
 | 不可回收项 | 红色或暗红色 |
 | 物理层数值 | 次要色，free/throttled 为绿色 |
