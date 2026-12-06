@@ -73,7 +73,7 @@ The Swift CLI and SwiftUI app share the `SwiftFreeCore` library. The shell scrip
 | Output | Table / CSV / TSV | Table / CSV / TSV | Interactive dashboard |
 | Repeat mode | `-s`, `-c` | `-s`, `-c` | Timer, 1–10 s |
 | Color control | TTY + `NO_COLOR` | TTY only | SwiftUI colors |
-| Minimum macOS | Current macOS with standard tools | 13 | 13 |
+| Minimum macOS | Current macOS with standard tools | 15 | 15 |
 | Dependencies | `sysctl`, `vm_stat`, `awk`, `sed`, `grep`, `tr`, `bc` | None beyond system frameworks | None beyond system frameworks |
 
 ## Compatibility and scope

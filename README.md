@@ -2,6 +2,12 @@
   <img src="Sources/SwiftFreeApp/Resources/Assets.xcassets/AppIcon.appiconset/icon_256x256.png" width="128" alt="SwiftFree app icon">
 </p>
 
+<p align="center">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-green.svg" alt="MIT License"></a>
+  <img src="https://img.shields.io/badge/Swift-6-orange.svg?logo=swift&logoColor=white" alt="Swift 6">
+  <img src="https://img.shields.io/badge/macOS-15%2B-blue.svg?logo=apple&logoColor=white" alt="macOS 15+">
+</p>
+
 # SwiftFree
 
 > Vibe-coded with DeepSeek V4.1 Flash / OpenCode
@@ -11,6 +17,8 @@ A macOS memory usage viewer, extracted from [`x free`](https://github.com/x-cmd/
 - **Shell** — single-file script, no build step
 - **Swift CLI** — native Mach API, script-friendly
 - **SwiftUI app** — live memory dashboard with menu bar readout, frosted-glass window, and theme/language settings
+
+Swift targets require macOS 15+ and Swift 6+. The shell script needs only standard macOS tools.
 
 [中文](README.cn.md) · [Full documentation](docs/en/README.md)
 

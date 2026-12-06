@@ -8,7 +8,7 @@ This guide covers building, implementation details, verification, and troublesho
 |---|---|
 | macOS | All implementations |
 | `/bin/sh`, `sysctl`, `vm_stat`, `awk`, `sed`, `grep`, `tr`, `bc` | Shell version |
-| Swift 5.9+ / Xcode command line tools | CLI and app |
+| Swift 6.0+ / Xcode 16+ command line tools | CLI and app |
 | Xcode | App development through `SwiftFree.xcodeproj` |
 | XcodeGen (optional) | Regenerating the Xcode project from `project.yml` |
 | `iconutil` | Regenerating the app icon |
@@ -16,8 +16,10 @@ This guide covers building, implementation details, verification, and troublesho
 Platform minimums:
 
 - Shell: any current macOS with the standard command-line tools.
-- Swift CLI: macOS 13.
-- Swift app: macOS 13.
+- Swift CLI: macOS 15.
+- Swift app: macOS 15.
+
+Both Swift targets use Swift 6 language mode, so strict concurrency checking is enabled.
 
 There are no third-party Swift packages.
 
@@ -150,7 +152,7 @@ Implementation notes:
 
 - The core model lives in `SwiftFreeCore` and is imported by both the CLI and app.
 - Page counters come from `vm_statistics64_data_t`.
-- `pageSize` comes from `vm_kernel_page_size`.
+- `pageSize` comes from `host_page_size`; the mutable `vm_kernel_page_size` global is not concurrency-safe in Swift 6.
 - Total memory comes from `ProcessInfo.processInfo.physicalMemory`.
 - `hw.memsize_usable` and `vm.swapusage` are read with `sysctlbyname`.
 - A failed `host_statistics64` call triggers `fatalError`.
@@ -246,7 +248,7 @@ The Mach call returned an error. This is rare on normal macOS systems. The CLI a
 
 ### App build fails on an older macOS
 
-The app requires macOS 13. Either upgrade the OS or lower the deployment target in both `Package.swift` and `project.yml`.
+The app requires macOS 15 and Swift 6. Upgrade the OS and Xcode toolchain, or change the deployment target and Swift language mode in both `Package.swift` and `project.yml` together.
 
 ### `build/SwiftFree.app` will not open
 

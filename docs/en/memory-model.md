@@ -29,7 +29,7 @@ It parses the English labels emitted by `vm_stat`.
 
 | Field | Swift source | Shell source | Meaning |
 |---|---|---|---|
-| `pageSize` | `vm_kernel_page_size` | `hw.pagesize` | Kernel page size in bytes |
+| `pageSize` | `host_page_size` | `hw.pagesize` | Kernel page size in bytes |
 | `totalBytes` | `physicalMemory` | `hw.memsize` | Installed physical memory |
 | `usableBytes` | `hw.memsize_usable` | `hw.memsize_usable` | Memory usable by the OS; `0` if unavailable |
 | `free` | `free_count` | `Pages free` | Completely free pages |

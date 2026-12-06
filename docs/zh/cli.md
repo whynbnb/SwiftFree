@@ -169,7 +169,7 @@ Shell 脚本中，`NO_COLOR=1 ./shell/free.sh` 是强制纯文本输出的可靠
 | 人类格式化 | 使用 `bc` 做单位换算 | Swift 原生算术 |
 | 参数校验 | 宽松 | 对 `-s`/`-c` 严格校验 |
 | `NO_COLOR` | 支持 | 不支持 |
-| 平台 | 带标准工具的 macOS | macOS 13+ |
+| 平台 | 带标准工具的 macOS | macOS 15+ |
 | 帮助文本 | `Usage: free.sh` | `Usage: SwiftFreeCli` |
 
 除此之外，两者共享相同的命令行契约和输出 schema。

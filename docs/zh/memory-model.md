@@ -29,7 +29,7 @@ Shell 实现从命令输出中采集同样的信息：
 
 | 字段 | Swift 来源 | Shell 来源 | 含义 |
 |---|---|---|---|
-| `pageSize` | `vm_kernel_page_size` | `hw.pagesize` | 内核页大小（字节） |
+| `pageSize` | `host_page_size` | `hw.pagesize` | 内核页大小（字节） |
 | `totalBytes` | `physicalMemory` | `hw.memsize` | 已安装物理内存 |
 | `usableBytes` | `hw.memsize_usable` | `hw.memsize_usable` | 系统可用内存；不存在时为 `0` |
 | `free` | `free_count` | `Pages free` | 完全空闲页 |

@@ -8,7 +8,7 @@
 |---|---|
 | macOS | 所有实现 |
 | `/bin/sh`、`sysctl`、`vm_stat`、`awk`、`sed`、`grep`、`tr`、`bc` | Shell 版本 |
-| Swift 5.9+ / Xcode Command Line Tools | CLI 与 App |
+| Swift 6.0+ / Xcode 16+ 命令行工具 | CLI 与 App |
 | Xcode | 通过 `SwiftFree.xcodeproj` 开发 App |
 | XcodeGen（可选） | 从 `project.yml` 重新生成 Xcode 工程 |
 | `iconutil` | 重新生成 App 图标 |
@@ -16,8 +16,10 @@
 平台最低版本：
 
 - Shell：带标准命令行工具的当前 macOS。
-- Swift CLI：macOS 13。
-- Swift App：macOS 13。
+- Swift CLI：macOS 15。
+- Swift App：macOS 15。
+
+两个 Swift 目标均使用 Swift 6 语言模式，因此启用严格并发检查。
 
 没有第三方 Swift 包。
 
@@ -150,7 +152,7 @@ swift scripts/generate-icon.swift
 
 - 核心模型位于 `SwiftFreeCore`，由 CLI 和 App 共同导入。
 - 页面计数器来自 `vm_statistics64_data_t`。
-- `pageSize` 来自 `vm_kernel_page_size`。
+- `pageSize` 来自 `host_page_size`；可变全局变量 `vm_kernel_page_size` 在 Swift 6 下不满足并发安全。
 - 总内存来自 `ProcessInfo.processInfo.physicalMemory`。
 - `hw.memsize_usable` 和 `vm.swapusage` 通过 `sysctlbyname` 读取。
 - `host_statistics64` 失败会触发 `fatalError`。
@@ -246,7 +248,7 @@ Mach 调用返回错误。正常 macOS 上很少见。CLI 和 App 会直接终�
 
 ### 旧版 macOS 上 App 构建失败
 
-App 要求 macOS 13。可以升级系统，或同时降低 `Package.swift` 和 `project.yml` 中的部署目标。
+App 要求 macOS 15 和 Swift 6。请升级系统与 Xcode 工具链，或同时修改 `Package.swift` 和 `project.yml` 中的部署目标与 Swift 语言模式。
 
 ### `build/SwiftFree.app` 无法打开
 

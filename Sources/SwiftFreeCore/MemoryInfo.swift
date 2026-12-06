@@ -100,7 +100,12 @@ public struct MemoryInfo {
             fatalError("host_statistics64 failed: \(kr)")
         }
 
-        let pageSize = UInt64(vm_kernel_page_size)
+        var pageSizeValue: vm_size_t = 0
+        let pageSizeKR = host_page_size(hostPort, &pageSizeValue)
+        guard pageSizeKR == KERN_SUCCESS else {
+            fatalError("host_page_size failed: \(pageSizeKR)")
+        }
+        let pageSize = UInt64(pageSizeValue)
         let totalBytes = UInt64(ProcessInfo.processInfo.physicalMemory)
 
         var usable: UInt64 = 0

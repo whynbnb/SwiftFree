@@ -4,11 +4,11 @@ The SwiftUI app, `SwiftFree`, provides a live memory dashboard built on the same
 
 ## 1. Requirements
 
-- macOS 13 or later
-- Swift 5.9+ / Xcode command line tools
+- macOS 15 or later
+- Swift 6.0+ / Xcode 16+ command line tools
 - No third-party dependencies
 
-Both the Swift package and the Xcode project target macOS 13.
+Both the Swift package and the Xcode project target macOS 15 and build in Swift 6 language mode.
 
 ## 2. Run from source
 
@@ -205,7 +205,7 @@ The generated `Info.plist` contains:
 | `CFBundleDisplayName` | `SwiftFree` |
 | `CFBundleShortVersionString` | `1.0` |
 | `CFBundleVersion` | `1` |
-| `LSMinimumSystemVersion` | `13.0` |
+| `LSMinimumSystemVersion` | `15.0` |
 | `NSPrincipalClass` | `NSApplication` |
 
 The bundle identifier is owned by the app target and is also written into `Support/Info.plist`, so the SwiftPM bundle script and Xcode build produce the same identity.

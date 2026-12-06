@@ -169,7 +169,7 @@ For shell scripts, `NO_COLOR=1 ./shell/free.sh` is the reliable way to force pla
 | Human formatting | `bc` for unit conversion | Native Swift arithmetic |
 | Input validation | Loose | Strict for `-s`/`-c` |
 | `NO_COLOR` | Supported | Not supported |
-| Platform | macOS with standard tools | macOS 13+ |
+| Platform | macOS with standard tools | macOS 15+ |
 | Help text | `Usage: free.sh` | `Usage: SwiftFreeCli` |
 
 Both versions otherwise share the same command-line contract and output schema.

@@ -73,7 +73,7 @@ Swift CLI 与 SwiftUI App 共享 `SwiftFreeCore` 库；Shell 脚本保留自己�
 | 输出 | Table / CSV / TSV | Table / CSV / TSV | 交互式仪表盘 |
 | 循环模式 | `-s`、`-c` | `-s`、`-c` | Timer，1–10 秒 |
 | 颜色控制 | TTY + `NO_COLOR` | 仅 TTY | SwiftUI 颜色 |
-| 最低 macOS | 当前 macOS（含标准命令行工具） | 13 | 13 |
+| 最低 macOS | 当前 macOS（含标准命令行工具） | 15 | 15 |
 | 依赖 | `sysctl`、`vm_stat`、`awk`、`sed`、`grep`、`tr`、`bc` | 系统框架之外无依赖 | 系统框架之外无依赖 |
 
 ## 兼容性与范围

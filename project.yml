@@ -3,7 +3,7 @@ name: SwiftFree
 options:
   bundleIdPrefix: me.whynbnb
   deploymentTarget:
-    macOS: "13.0"
+    macOS: "15.0"
   createIntermediateGroups: true
   generateEmptyDirectories: true
 
@@ -21,8 +21,8 @@ fileGroups:
 
 settings:
   base:
-    MACOSX_DEPLOYMENT_TARGET: "13.0"
-    SWIFT_VERSION: "5.0"
+    MACOSX_DEPLOYMENT_TARGET: "15.0"
+    SWIFT_VERSION: "6.0"
     CODE_SIGN_STYLE: Manual
     CODE_SIGN_IDENTITY: "-"
     ENABLE_HARDENED_RUNTIME: NO

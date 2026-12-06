@@ -4,11 +4,11 @@ SwiftUI 应用 `SwiftFree` 使用与 CLI 相同的指标模型，提供实时内
 
 ## 1. 环境要求
 
-- macOS 13 或更高版本
-- Swift 5.9+ / Xcode Command Line Tools
+- macOS 15 或更高版本
+- Swift 6.0+ / Xcode 16+ 命令行工具
 - 无第三方依赖
 
-Swift Package 与 Xcode 工程的部署目标均为 macOS 13。
+Swift Package 与 Xcode 工程的部署目标均为 macOS 15，并使用 Swift 6 语言模式构建。
 
 ## 2. 从源码运行
 
@@ -205,7 +205,7 @@ compressed  original  ratio  saved
 | `CFBundleDisplayName` | `SwiftFree` |
 | `CFBundleShortVersionString` | `1.0` |
 | `CFBundleVersion` | `1` |
-| `LSMinimumSystemVersion` | `13.0` |
+| `LSMinimumSystemVersion` | `15.0` |
 | `NSPrincipalClass` | `NSApplication` |
 
 Bundle ID 由 app target 与 `Support/Info.plist` 共同确定，因此 SwiftPM 打包脚本和 Xcode 构建产出的身份一致。

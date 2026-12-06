@@ -2,6 +2,12 @@
   <img src="Sources/SwiftFreeApp/Resources/Assets.xcassets/AppIcon.appiconset/icon_256x256.png" width="128" alt="SwiftFree App 图标">
 </p>
 
+<p align="center">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-green.svg" alt="MIT License"></a>
+  <img src="https://img.shields.io/badge/Swift-6-orange.svg?logo=swift&logoColor=white" alt="Swift 6">
+  <img src="https://img.shields.io/badge/macOS-15%2B-blue.svg?logo=apple&logoColor=white" alt="macOS 15+">
+</p>
+
 # SwiftFree
 
 > Vibe Coding而成（DeepSeek V4.1 Flash / OpenCode）
@@ -11,6 +17,8 @@ macOS 内存使用查看工具，源自 [`x free`](https://github.com/x-cmd/x-cm
 - **Shell** — 单文件脚本，无需构建
 - **Swift CLI** — 原生 Mach API，适合脚本调用
 - **SwiftUI App** — 实时内存仪表盘，支持菜单栏读数、玻璃窗口与主题/语言设置
+
+Swift 目标需要 macOS 15+ 与 Swift 6+；Shell 脚本仅需标准 macOS 工具。
 
 [English](README.md) · [完整文档](docs/zh/README.md)
 
