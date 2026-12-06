@@ -62,8 +62,10 @@ swift run SwiftFreeApp
 
 ```sh
 ./scripts/build-app.sh
-open SwiftFree.app
+open build/SwiftFree.app
 ```
+
+The bundle is written to `build/SwiftFree.app`; nothing is generated at the repository root.
 
 ### Xcode project
 
@@ -96,6 +98,7 @@ The script reads `Assets/AppIconSource.png` and regenerates the Xcode asset cata
 `.gitignore` excludes:
 
 - `.build/`
+- `build/`
 - `.swiftpm/`
 - `*.o`, `*.d`
 - `DerivedData/`
@@ -235,12 +238,12 @@ The Mach call returned an error. This is rare on normal macOS systems. The CLI a
 
 The app requires macOS 13. Either upgrade the OS or lower the deployment target in both `Package.swift` and `project.yml`.
 
-### `SwiftFree.app` will not open
+### `build/SwiftFree.app` will not open
 
 The bundle is unsigned. For local use, remove the quarantine attribute if needed:
 
 ```sh
-xattr -dr com.apple.quarantine SwiftFree.app
+xattr -dr com.apple.quarantine build/SwiftFree.app
 ```
 
 For distribution, sign and notarize the app.

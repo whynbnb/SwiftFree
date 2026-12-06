@@ -25,7 +25,8 @@ SwiftFree 是一个 macOS 内存使用查看工具。它把内核的原始虚拟
 | `Sources/SwiftFreeCli/Formatter.swift` | CLI Table、CSV、TSV 渲染 |
 | `Sources/SwiftFreeApp/ContentView.swift` | SwiftUI 仪表盘界面 |
 | `Sources/SwiftFreeApp/MemoryViewModel.swift` | 定时刷新状态 |
-| `Sources/SwiftFreeApp/SwiftFreeApp.swift` | `@main` 应用入口 |
+| `Sources/SwiftFreeApp/SwiftFreeApp.swift` | `@main` 应用入口与窗口场景 |
+| `Sources/SwiftFreeApp/AboutView.swift` | 关于窗口与应用菜单集成 |
 | `Sources/SwiftFreeApp/Resources/Assets.xcassets` | Xcode App 图标资源目录 |
 | `Assets/AppIconSource.png` | App 图标源图 |
 | `Support/Info.plist` | App Bundle 元数据与 Bundle ID |

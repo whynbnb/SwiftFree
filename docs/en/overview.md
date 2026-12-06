@@ -25,7 +25,8 @@ The project is a standalone extraction of the `x free` module from [`x-cmd`](htt
 | `Sources/SwiftFreeCli/Formatter.swift` | CLI table, CSV, and TSV rendering |
 | `Sources/SwiftFreeApp/ContentView.swift` | SwiftUI dashboard UI |
 | `Sources/SwiftFreeApp/MemoryViewModel.swift` | Timer-driven refresh state |
-| `Sources/SwiftFreeApp/SwiftFreeApp.swift` | `@main` app entry point |
+| `Sources/SwiftFreeApp/SwiftFreeApp.swift` | `@main` app entry point and scenes |
+| `Sources/SwiftFreeApp/AboutView.swift` | About window and app menu integration |
 | `Sources/SwiftFreeApp/Resources/Assets.xcassets` | Xcode app icon asset catalog |
 | `Assets/AppIconSource.png` | Source image for the app icon |
 | `Support/Info.plist` | App bundle metadata and bundle identifier |

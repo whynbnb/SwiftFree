@@ -10,6 +10,7 @@
 		4285C9B1DB6EFDD265946794 /* Formatter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1F1F0761EFA7A38A9866A100 /* Formatter.swift */; };
 		5BF62EF36F29FCF9C7FD2D54 /* SwiftFreeCore in Frameworks */ = {isa = PBXBuildFile; productRef = F19A802765E9DDAB8FA1ADAA /* SwiftFreeCore */; };
 		9036C043CB7B830FFE521CAC /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 950F1079D7A2B4FDB991E535 /* Assets.xcassets */; };
+		A740867627FA8908DAE8DCFF /* AboutView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 00439551EE7DD64F5D7679D3 /* AboutView.swift */; };
 		B2A07BD506F69CDED2A11819 /* main.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2A2185B76ECE51B36E317000 /* main.swift */; };
 		B801C361E2B0128954E61F32 /* MemoryViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2F292544CD22E2A170D82F0C /* MemoryViewModel.swift */; };
 		D6326DD5F08F3643AC2B9251 /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BEA91699B7209BD06FD8A017 /* ContentView.swift */; };
@@ -18,6 +19,7 @@
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
+		00439551EE7DD64F5D7679D3 /* AboutView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AboutView.swift; sourceTree = "<group>"; };
 		01F62FB5BA6F3C1A6DCE39F1 /* build-app.sh */ = {isa = PBXFileReference; lastKnownFileType = text.script.sh; path = "build-app.sh"; sourceTree = "<group>"; };
 		1F1F0761EFA7A38A9866A100 /* Formatter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Formatter.swift; sourceTree = "<group>"; };
 		203FA28B484BBA77CB9CEEBD /* free.sh */ = {isa = PBXFileReference; lastKnownFileType = text.script.sh; path = free.sh; sourceTree = "<group>"; };
@@ -133,6 +135,7 @@
 		EFEE4AAB0E42D586E355A726 /* SwiftFreeApp */ = {
 			isa = PBXGroup;
 			children = (
+				00439551EE7DD64F5D7679D3 /* AboutView.swift */,
 				BEA91699B7209BD06FD8A017 /* ContentView.swift */,
 				2F292544CD22E2A170D82F0C /* MemoryViewModel.swift */,
 				421E489EE5BB40AFAEA0DB56 /* SwiftFreeApp.swift */,
@@ -256,6 +259,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				A740867627FA8908DAE8DCFF /* AboutView.swift in Sources */,
 				D6326DD5F08F3643AC2B9251 /* ContentView.swift in Sources */,
 				B801C361E2B0128954E61F32 /* MemoryViewModel.swift in Sources */,
 				F32C72346BD94E32BCCC6727 /* SwiftFreeApp.swift in Sources */,
@@ -410,7 +414,7 @@
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = Support/Info.plist;
 				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/../Frameworks";
-				MARKETING_VERSION = 1.0.0;
+				MARKETING_VERSION = 1.0;
 				PRODUCT_BUNDLE_IDENTIFIER = me.whynbnb.SwiftFree;
 				PRODUCT_NAME = SwiftFree;
 				SDKROOT = macosx;
@@ -426,7 +430,7 @@
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = Support/Info.plist;
 				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/../Frameworks";
-				MARKETING_VERSION = 1.0.0;
+				MARKETING_VERSION = 1.0;
 				PRODUCT_BUNDLE_IDENTIFIER = me.whynbnb.SwiftFree;
 				PRODUCT_NAME = SwiftFree;
 				SDKROOT = macosx;

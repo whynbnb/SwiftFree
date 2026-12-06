@@ -35,13 +35,13 @@ open SwiftFree.xcodeproj
 
 ```sh
 ./scripts/build-app.sh
-open SwiftFree.app
+open build/SwiftFree.app
 ```
 
 脚本会：
 
 1. 执行 `swift build -c release --product SwiftFreeApp`。
-2. 删除已有的 `SwiftFree.app`。
+2. 创建 `build/`，删除已有的 `build/SwiftFree.app`。
 3. 创建 `Contents/MacOS` 和 `Contents/Resources`。
 4. 把 release 二进制复制为 `Contents/MacOS/SwiftFree`。
 5. 复制 `Support/Info.plist`。
@@ -53,7 +53,8 @@ open SwiftFree.app
 
 | 文件 | 职责 |
 |---|---|
-| `Sources/SwiftFreeApp/SwiftFreeApp.swift` | `@main` 入口与 `WindowGroup` |
+| `Sources/SwiftFreeApp/SwiftFreeApp.swift` | `@main` 入口、窗口场景、应用菜单命令 |
+| `Sources/SwiftFreeApp/AboutView.swift` | 关于窗口：图标、版本、链接、MIT 说明 |
 | `Sources/SwiftFreeApp/ContentView.swift` | 仪表盘分区、控件、布局 |
 | `Sources/SwiftFreeApp/MemoryViewModel.swift` | 定时刷新与发布状态 |
 | `Sources/SwiftFreeCore/MemoryInfo.swift` | 共享的 Mach/sysctl 采集与派生指标 |
@@ -124,6 +125,16 @@ compressed  original  ratio  saved
 - 分段式间隔选择器：1s / 2s / 5s / 10s。
 - “Refresh Now” 按钮。
 
+### 关于窗口
+
+应用菜单中的 **About SwiftFree** 会打开独立窗口，包含：
+
+- App 图标
+- 应用名称与版本（`1.0`）
+- 一句话功能说明
+- GitHub 链接 `https://github.com/whynbnb/SwiftFree`
+- MIT 开源说明
+
 ## 7. 颜色规则
 
 | 元素 | 规则 |
@@ -148,7 +159,7 @@ compressed  original  ratio  saved
 | `CFBundleIdentifier` | `me.whynbnb.SwiftFree` |
 | `CFBundleName` | `SwiftFree` |
 | `CFBundleDisplayName` | `SwiftFree` |
-| `CFBundleShortVersionString` | `1.0.0` |
+| `CFBundleShortVersionString` | `1.0` |
 | `CFBundleVersion` | `1` |
 | `LSMinimumSystemVersion` | `13.0` |
 | `NSPrincipalClass` | `NSApplication` |

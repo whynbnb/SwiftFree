@@ -62,8 +62,10 @@ swift run SwiftFreeApp
 
 ```sh
 ./scripts/build-app.sh
-open SwiftFree.app
+open build/SwiftFree.app
 ```
+
+App 包输出到 `build/SwiftFree.app`，根目录不再生成任何 `.app`。
 
 ### Xcode 工程
 
@@ -96,6 +98,7 @@ swift scripts/generate-icon.swift
 `.gitignore` 排除了：
 
 - `.build/`
+- `build/`
 - `.swiftpm/`
 - `*.o`、`*.d`
 - `DerivedData/`
@@ -235,12 +238,12 @@ Mach 调用返回错误。正常 macOS 上很少见。CLI 和 App 会直接终�
 
 App 要求 macOS 13。可以升级系统，或同时降低 `Package.swift` 和 `project.yml` 中的部署目标。
 
-### `SwiftFree.app` 无法打开
+### `build/SwiftFree.app` 无法打开
 
 该包没有签名。本地使用时，如有需要可移除 quarantine 属性：
 
 ```sh
-xattr -dr com.apple.quarantine SwiftFree.app
+xattr -dr com.apple.quarantine build/SwiftFree.app
 ```
 
 对外分发需要签名和公证。

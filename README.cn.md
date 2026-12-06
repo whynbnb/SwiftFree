@@ -26,7 +26,7 @@ swift build
 
 # SwiftUI App 包
 ./scripts/build-app.sh
-open SwiftFree.app
+open build/SwiftFree.app
 ```
 
 根目录 `Package.swift` 负责构建共享核心、CLI 和 App；Xcode 开发请打开 `SwiftFree.xcodeproj`。

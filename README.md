@@ -26,7 +26,7 @@ swift build
 
 # SwiftUI app bundle
 ./scripts/build-app.sh
-open SwiftFree.app
+open build/SwiftFree.app
 ```
 
 The root `Package.swift` builds the shared core, CLI, and app. Open `SwiftFree.xcodeproj` for the Xcode targets.

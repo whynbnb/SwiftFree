@@ -35,13 +35,13 @@ Select the `SwiftFree` scheme and run.
 
 ```sh
 ./scripts/build-app.sh
-open SwiftFree.app
+open build/SwiftFree.app
 ```
 
 The script:
 
 1. Runs `swift build -c release --product SwiftFreeApp`.
-2. Removes any existing `SwiftFree.app`.
+2. Creates `build/` and removes any existing `build/SwiftFree.app`.
 3. Creates `Contents/MacOS` and `Contents/Resources`.
 4. Copies the release binary to `Contents/MacOS/SwiftFree`.
 5. Copies `Support/Info.plist`.
@@ -53,7 +53,8 @@ The bundle is not code-signed or notarized. It is intended for local use; distri
 
 | File | Responsibility |
 |---|---|
-| `Sources/SwiftFreeApp/SwiftFreeApp.swift` | `@main` entry point and `WindowGroup` |
+| `Sources/SwiftFreeApp/SwiftFreeApp.swift` | `@main` entry point, window scenes, app menu command |
+| `Sources/SwiftFreeApp/AboutView.swift` | About window: icon, version, link, MIT notice |
 | `Sources/SwiftFreeApp/ContentView.swift` | Dashboard sections, controls, layout |
 | `Sources/SwiftFreeApp/MemoryViewModel.swift` | Timer-driven refresh and published state |
 | `Sources/SwiftFreeCore/MemoryInfo.swift` | Shared Mach/sysctl collection and derived metrics |
@@ -124,6 +125,16 @@ compressed  original  ratio  saved
 - Segmented interval picker: 1s / 2s / 5s / 10s.
 - “Refresh Now” button.
 
+### About window
+
+The app menu's **About SwiftFree** item opens a dedicated window containing:
+
+- the app icon
+- the app name and version (`1.0`)
+- a one-sentence feature description
+- the GitHub link `https://github.com/whynbnb/SwiftFree`
+- the MIT open-source notice
+
 ## 7. Color rules
 
 | Element | Rule |
@@ -148,7 +159,7 @@ The generated `Info.plist` contains:
 | `CFBundleIdentifier` | `me.whynbnb.SwiftFree` |
 | `CFBundleName` | `SwiftFree` |
 | `CFBundleDisplayName` | `SwiftFree` |
-| `CFBundleShortVersionString` | `1.0.0` |
+| `CFBundleShortVersionString` | `1.0` |
 | `CFBundleVersion` | `1` |
 | `LSMinimumSystemVersion` | `13.0` |
 | `NSPrincipalClass` | `NSApplication` |

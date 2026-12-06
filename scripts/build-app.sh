@@ -5,7 +5,8 @@ set -e
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 APP_NAME="SwiftFree"
 APP_PRODUCT="SwiftFreeApp"
-APP_BUNDLE="$ROOT/$APP_NAME.app"
+BUILD_DIR="$ROOT/build"
+APP_BUNDLE="$BUILD_DIR/$APP_NAME.app"
 INFO_PLIST="$ROOT/Support/Info.plist"
 
 cd "$ROOT"
@@ -16,6 +17,7 @@ swift build -c release --product "$APP_PRODUCT"
 BIN_DIR="$(swift build -c release --show-bin-path)"
 
 echo "Creating app bundle..."
+mkdir -p "$BUILD_DIR"
 rm -rf "$APP_BUNDLE"
 mkdir -p "$APP_BUNDLE/Contents/MacOS"
 mkdir -p "$APP_BUNDLE/Contents/Resources"
