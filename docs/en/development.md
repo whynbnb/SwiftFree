@@ -167,7 +167,9 @@ Implementation notes:
 - `startMonitoring()` refreshes immediately and schedules a repeating `Timer`.
 - `setLocked(_:)` invalidates or restarts the timer; `refresh()` still works while locked.
 - `updateInterval(_:)` changes the interval and restarts the timer when monitoring and unlocked.
-- `StatusBarController` builds an `NSStatusItem` with a usage title and an `NSMenu` containing the folded interval submenu, lock, refresh, Settings, About, and Quit actions.
+- `StatusBarController` builds an `NSStatusItem` with a usage title and an `NSMenu` containing the folded interval submenu, lock, refresh, Settings, About, Restart, and Quit actions.
+- Restart uses `NSWorkspace.OpenConfiguration.createsNewApplicationInstance` and terminates the current process after the new instance launches.
+- The Settings action selector is named `showPreferences`; macOS 26 otherwise attaches a gear image to a selector named `openSettings`.
 - The window toolbar also exposes the interval as a compact timer menu, so it remains reachable when the status item is hidden.
 - `AppSettings` persists `theme`, `language`, and `menuBarEnabled` in `UserDefaults` under `settings.*` keys.
 - `AppDelegate` applies the theme with `NSApp.appearance`, creates or removes the status item as `menuBarEnabled` changes, and returns `!menuBarEnabled` from `applicationShouldTerminateAfterLastWindowClosed`.

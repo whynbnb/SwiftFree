@@ -97,7 +97,7 @@ final class StatusBarController: NSObject {
         menu.addItem(.separator())
 
         let openItem = NSMenuItem(
-            title: settings.text("Open SwiftFree", zh: "打开 SwiftFree"),
+            title: settings.text("Open Main Window", zh: "打开主界面"),
             action: #selector(openMain),
             keyEquivalent: ""
         )
@@ -106,14 +106,15 @@ final class StatusBarController: NSObject {
 
         let settingsItem = NSMenuItem(
             title: settings.text("Settings…", zh: "设置…"),
-            action: #selector(openSettings),
+            action: #selector(showPreferences),
             keyEquivalent: ""
         )
         settingsItem.target = self
         menu.addItem(settingsItem)
+        settingsItem.image = nil
 
         let aboutItem = NSMenuItem(
-            title: settings.text("About SwiftFree", zh: "关于 SwiftFree"),
+            title: settings.text("About", zh: "关于"),
             action: #selector(openAbout),
             keyEquivalent: ""
         )
@@ -122,10 +123,18 @@ final class StatusBarController: NSObject {
 
         menu.addItem(.separator())
 
+        let restartItem = NSMenuItem(
+            title: settings.text("Restart", zh: "重启"),
+            action: #selector(restart),
+            keyEquivalent: ""
+        )
+        restartItem.target = self
+        menu.addItem(restartItem)
+
         let quitItem = NSMenuItem(
-            title: settings.text("Quit SwiftFree", zh: "退出 SwiftFree"),
+            title: settings.text("Quit", zh: "退出"),
             action: #selector(quit),
-            keyEquivalent: "q"
+            keyEquivalent: ""
         )
         quitItem.target = self
         menu.addItem(quitItem)
@@ -212,8 +221,22 @@ final class StatusBarController: NSObject {
         onOpenAbout?()
     }
 
-    @objc private func openSettings() {
+    @objc private func showPreferences() {
         onOpenSettings?()
+    }
+
+    @objc private func restart() {
+        let configuration = NSWorkspace.OpenConfiguration()
+        configuration.createsNewApplicationInstance = true
+        NSWorkspace.shared.openApplication(
+            at: Bundle.main.bundleURL,
+            configuration: configuration
+        ) { _, error in
+            guard error == nil else { return }
+            DispatchQueue.main.async {
+                NSApp.terminate(nil)
+            }
+        }
     }
 
     @objc private func quit() {

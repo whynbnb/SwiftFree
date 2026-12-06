@@ -145,7 +145,8 @@ The refresh interval is available in two places:
 - Shows the memory-chip icon and the current used percentage, for example `84%`.
 - Clicking it opens a menu with a live usage summary.
 - **Refresh Interval** is a submenu with `1 second`, `2 seconds`, `5 seconds`, and `10 seconds`; the active value has a checkmark.
-- The same menu provides **Refresh Now**, **Lock Updates**, **Open SwiftFree**, **About SwiftFree**, and **Quit SwiftFree**.
+- The same menu provides **Refresh Now**, **Lock Updates**, **Open Main Window**, **Settings…**, **About**, **Restart**, and **Quit**.
+- The status menu keeps labels short: app-name repetition is avoided, and **Quit** has no keyboard shortcut in this menu.
 
 **Window header**
 
