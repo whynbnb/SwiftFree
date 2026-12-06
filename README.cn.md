@@ -18,6 +18,10 @@ macOS 内存使用查看工具，源自 [`x free`](https://github.com/x-cmd/x-cm
 - **Swift CLI** — 原生 Mach API，适合脚本调用，支持进程排行与专家视图
 - **SwiftUI App** — 实时内存仪表盘，支持半透明侧边栏、菜单栏读数、进程排行与主题/语言设置
 
+<p align="center">
+  <a href="docs/images/app-overview-zh.png"><img src="docs/images/app-overview-zh.png" width="900" alt="SwiftFree 概览界面"></a>
+</p>
+
 Swift 目标需要 macOS 15+ 与 Swift 6+；Shell 脚本仅需标准 macOS 工具。
 
 [English](README.md) · [完整文档](docs/zh/README.md)
