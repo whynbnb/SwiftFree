@@ -164,7 +164,7 @@ swift scripts/generate-icon.swift
 - 页面形态的 sysctl 值乘以内核页大小；字节形态的压缩器值除以 1024。
 - `ProcessCollector` 运行 `ps` 获取 PID/运行时长/RSS/命令行，再用 `proc_pid_rusage(..., RUSAGE_INFO_V4, ...)` 读取 `ri_phys_footprint`。`--precise` 会对多进程分组调用 `/usr/bin/footprint`。
 - `host_statistics64` 失败会触发 `fatalError`。
-- 颜色只根据 `isatty(STDOUT_FILENO)` 判断。
+- 颜色只在 stdout 是 TTY 且 `NO_COLOR` 为空时启用。
 - 重复模式使用 `Thread.sleep(forTimeInterval:)`。
 - CSV/TSV 输出整数 KB，表头只打印一次。
 
@@ -209,7 +209,7 @@ swift scripts/generate-icon.swift
 | CSV/TSV | 支持 | 支持 | 不支持 |
 | 进程排行 | 可选 Python + footprint 兜底 | `proc_pid_rusage` + footprint | `proc_pid_rusage` |
 | 重复机制 | `sleep` 循环 | `Thread.sleep` 循环 | `Timer` |
-| 颜色控制 | TTY + `NO_COLOR` | 仅 TTY | SwiftUI 颜色 |
+| 颜色控制 | TTY + `NO_COLOR` | TTY + `NO_COLOR` | SwiftUI 颜色 |
 | 采集失败处理 | 非零退出 / 解析失败 | `fatalError` | `fatalError` |
 
 Shell 实现有意保持单文件独立；Swift 目标共享 `SwiftFreeCore`，并通过一个根 Package 和一个 Xcode 工程对外提供。
@@ -235,7 +235,7 @@ swift build -c release --product SwiftFreeCli
 - `--top 3` 输出三行，`--top 0` 隐藏该段，`--top all --filter <词>` 能正确过滤。
 - `--group auto`、`cmd`、`none` 的行数符合预期。
 - `--expert` 会追加 `comp`、`disk`、`pageq`、`misc`、`faults` 行。
-- `NO_COLOR=1` 能禁用 Shell 颜色。
+- `NO_COLOR=1` 能同时禁用 Shell 与 Swift CLI 的颜色。
 - 管道输出 Swift CLI 时颜色被禁用。
 
 ## 9. 排错
@@ -252,7 +252,7 @@ stdout 不是 TTY 或设置了 `NO_COLOR` 时会禁用颜色。请在终端中�
 
 ### Swift CLI 重定向后仍有颜色
 
-正常情况下不会；颜色取决于 `isatty`。如需强制纯文本，重定向 stdout 或通过管道输出。与 Shell 不同，它不读取 `NO_COLOR`。
+正常情况下不会；颜色取决于 `isatty` 与 `NO_COLOR`。如需强制纯文本，设置 `NO_COLOR=1`，或重定向 stdout / 通过管道输出。
 
 ### `hardware` 为 0
 
@@ -296,7 +296,6 @@ CSV schema 有意省略 `total` 和 `hardware`。请单独获取总内存，例�
 
 ## 10. 已知限制与待优化项
 
-- Shell 与 Swift CLI 的 `NO_COLOR` 行为不一致。
 - 没有自动化测试、CI、lint 或格式化配置。
 - App 没有历史数据、图表或导出。
 - 打包脚本没有代码签名或公证。

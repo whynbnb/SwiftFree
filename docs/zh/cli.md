@@ -41,7 +41,7 @@ SwiftFreeCli top [N|all] [参数]
 - 两个实现都会忽略未知参数。
 - `--no-header` 只影响 CSV/TSV；Table 始终带自己的标题行。
 - `--top` 与 `--expert` 只影响表格输出；CSV/TSV 保持固定的 21 列结构。
-- `-s` 和 `-c` 请使用正整数。Swift CLI 会校验并报错退出；Shell 不做严格校验。
+- 两个实现都会校验 `-s`/`-c`（正整数）、`--top`（非负整数或 `all`）与 `--group`（`auto`、`cmd` 或 `none`）；非法或缺失的值会输出错误并以状态 `1` 退出。
 
 ## 3. 循环行为
 
@@ -102,7 +102,7 @@ CSV/TSV 只在**第一次**输出表头。表格格式每次都会输出完整�
   - `cmd` 按可执行路径分组；应用包内的可执行文件会折叠到 `.app` 路径。
   - `none` 每个 PID 单独一行。
 - **过滤。** `--filter` 用正则匹配完整命令行。配合 `--top all` 可列出所有匹配项。
-- **精确模式。** 分组行默认把各进程的物理占用相加，共享内存可能被重复计算。`--precise` 会对多进程分组调用 `/usr/bin/footprint --noCategories`，使用去重后的 `Summary Footprint`。
+- **精确模式。** 分组行默认把各进程的物理占用相加，共享内存可能被重复计算。`--precise` 会对多进程分组调用 `/usr/bin/footprint --noCategories`，使用去重后的 `Summary Footprint`。启用时排行榜标题会带 `(precise)`；与 `--rss` 同时使用时无效。
 - **运行时长。** 分组行显示组内最老进程的运行时长。
 - **PID 列。** 分组行最多显示两个 PID，后续用 `|...` 省略；`--group none` 显示单个 PID。
 
@@ -226,9 +226,9 @@ swift build -c release --product SwiftFreeCli
 |---|---|---|
 | stdout 为 TTY 时着色 | 是 | 是 |
 | 管道输出时着色 | 否 | 否 |
-| 支持 `NO_COLOR` | 是，任意非空值关闭颜色 | 否 |
+| 支持 `NO_COLOR` | 是，任意非空值关闭颜色 | 是，任意非空值关闭颜色 |
 
-Shell 脚本可用 `NO_COLOR=1 ./shell/free.sh` 强制纯文本。Swift CLI 只要重定向 stdout 就会关闭颜色。
+两个实现都支持用 `NO_COLOR=1` 强制纯文本，也会在 stdout 不是 TTY 时自动关闭颜色。
 
 进程内存沿用上游阈值：低于 100 MiB 绿色，100–500 MiB 黄色，500 MiB–1 GiB 品红，≥ 1 GiB 粗体红色。
 
@@ -237,7 +237,8 @@ Shell 脚本可用 `NO_COLOR=1 ./shell/free.sh` 强制纯文本。Swift CLI 只�
 ### Shell
 
 - `-h` 退出码 `0`。
-- 非法或缺失参数值不做严格校验。
+- 非法的 `-s`/`-c`/`--top`/`--group` 或缺失参数值会向 stderr 输出错误并退出 `1`。
+- 非法的 `--filter` 正则会向 stderr 输出错误并退出 `1`。
 - 启用了 `set -e`，`sysctl` 等核心命令失败或解析失败可能以非零状态终止。
 - 被打断的 `sleep` 退出码为 `130`。
 - 可选 Python 快速路径在 `python3` 缺失或失败时回退到 RSS。
@@ -246,7 +247,7 @@ Shell 脚本可用 `NO_COLOR=1 ./shell/free.sh` 强制纯文本。Swift CLI 只�
 
 - `-h` 退出码 `0`。
 - 非法的 `-s`/`-c`/`--top`/`--group` 会向 stderr 输出错误并退出 `1`。
-- 非法的 `--filter` 正则只会得到空排行，不会影响内存表格。
+- 非法的 `--filter` 正则会向 stderr 输出错误并退出 `1`。Shell 通过 `awk` 使用 POSIX ERE；Swift CLI 使用 ICU 正则，因此内联 `(?i)` 等写法仅在 CLI 中可用。
 - `host_statistics64` 失败会触发 `fatalError`，进程异常终止。
 - 没有自定义信号处理；`Ctrl-C` 使用系统默认行为。
 
@@ -257,8 +258,9 @@ Shell 脚本可用 `NO_COLOR=1 ./shell/free.sh` 强制纯文本。Swift CLI 只�
 | 数据采集 | `sysctl` + `vm_stat` 文本解析 | Mach + sysctl API |
 | 进程内存 | 可选 Python 调用 `proc_pid_rusage`，否则 RSS | 直接调用 `proc_pid_rusage` |
 | 人类可读格式化 | `bc` 做单位换算 | Swift 原生算术 |
-| 参数校验 | 宽松 | 对 `-s`/`-c`/`--top`/`--group` 严格 |
-| `NO_COLOR` | 支持 | 不支持 |
+| 过滤正则 | 通过 `awk` 使用 POSIX ERE | 通过 `String.range(of:)` 使用 ICU |
+| 参数校验 | 对 `-s`/`-c`/`--top`/`--group` 严格 | 对 `-s`/`-c`/`--top`/`--group` 严格 |
+| `NO_COLOR` | 支持 | 支持 |
 | 平台 | 带标准工具的 macOS | macOS 15+ |
 | 帮助文本 | `Usage: free.sh` | `Usage: SwiftFreeCli` |
 

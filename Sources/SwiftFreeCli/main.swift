@@ -105,6 +105,8 @@ while i < args.count {
     case "-h", "--help":
         print("Usage: SwiftFreeCli [--csv|--tsv] [--no-header] [-s N] [-c N]")
         print("       SwiftFreeCli top [N|all] [--group MODE] [--filter REGEX] [--rss] [--precise]")
+        print("                [--top N|all] [--group auto|cmd|none] [--filter REGEX]")
+        print("                [--rss] [--precise] [--expert]")
         print("  --csv           CSV output (flat, single line)")
         print("  --tsv           TSV output (flat, single line)")
         print("  --no-header     Suppress header in CSV/TSV")
@@ -125,6 +127,15 @@ while i < args.count {
 // Default -s 1 when -c is set without -s
 if count > 0 && seconds == 0 {
     seconds = 1
+}
+
+if let filter {
+    do {
+        _ = try NSRegularExpression(pattern: filter)
+    } catch {
+        fputs("Error: --filter requires a valid regular expression\n", stderr)
+        exit(1)
+    }
 }
 
 // ─── Main Loop ─────────────────────────────────────────────

@@ -5,7 +5,10 @@ import SwiftFreeCore
 enum Formatter {
 
     // MARK: - ANSI Colors
-    private static let isColor: Bool = isatty(STDOUT_FILENO) != 0
+    private static let isColor: Bool = {
+        guard isatty(STDOUT_FILENO) != 0 else { return false }
+        return (ProcessInfo.processInfo.environment["NO_COLOR"] ?? "").isEmpty
+    }()
 
     private static let HDR      = isColor ? "\u{1b}[1;37m"  : ""
     private static let HDR_OFF  = isColor ? "\u{1b}[22;37m" : ""
@@ -48,7 +51,7 @@ enum Formatter {
 
         // Detail header
         print("")
-        print("  \(DIM)\(rpad("", 8)) \(lpad("hardware", W)) \(lpad("wired", W)) \(lpad("compressed", W)) \(UL)\(lpad("app", W))\(UL_OFF) \(UL)\(lpad("purgeable", W))\(UL_OFF) \(UL)\(lpad("cache", W))\(UL_OFF)\(lpad("available", W))\(END)")
+        print("  \(DIM)\(rpad("", 8)) \(lpad("hardware", W)) \(lpad("wired", W)) \(lpad("compressed", W)) \(UL)\(lpad("app", W))\(UL_OFF) \(UL)\(lpad("purgeable", W))\(UL_OFF) \(UL)\(lpad("cache", W))\(UL_OFF) \(lpad("available", W))\(END)")
 
         // Detail values
         print("  \(KEY)\(rpad("Detail:", 8))\(END) \(RED_DIM)\(lpad(h(m.hardwareKB), W))\(END) \(RED)\(lpad(h(m.kernelKB), W))\(END) \(RED)\(lpad(h(m.compressedKB), W))\(END) \(RED)\(lpad(h(m.appKB), W))\(END) \(GREEN)\(lpad(h(m.purgeableKB), W))\(END) \(GREEN)\(lpad(h(m.cacheKB), W))\(END) \(GREEN)\(lpad(h(m.availableKB), W))\(END)\(DIM) (=free + throt)\(END)")
@@ -89,7 +92,6 @@ enum Formatter {
         let W = 10
 
         // Compressor detail from vm.compressor_* sysctls and decompressions.
-        print("")
         print("  \(DIM)\(rpad("", 8)) \(lpad("", W)) \(lpad("", W)) \(lpad("acc-out", W)) \(lpad("acc-in", W)) \(lpad("acc-ratio", W)) \(lpad("", W)) \(lpad("decompress", W)) \(lpad("pool-limit", W))\(END)")
         print("  \(KEY)\(rpad("comp:", 8))\(END) \(DIM)\(lpad("", W)) \(lpad("", W)) \(lpad(h(m.compOutputKB), W)) \(lpad(h(m.compInputKB), W)) \(lpad("\(m.compAccRatio)%", W)) \(lpad("", W)) \(lpad(h(m.decompressedKB), W)) \(lpad(h(m.compPoolKB), W))\(END)")
 

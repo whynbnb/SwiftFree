@@ -164,7 +164,7 @@ Implementation notes:
 - Page-shaped sysctl values are multiplied by the kernel page size; byte-shaped compressor values are divided by 1024.
 - `ProcessCollector` runs `ps` for PID/etime/RSS/command, then `proc_pid_rusage(..., RUSAGE_INFO_V4, ...)` for `ri_phys_footprint`. `--precise` invokes `/usr/bin/footprint` for multi-process groups.
 - A failed `host_statistics64` call triggers `fatalError`.
-- Color is based only on `isatty(STDOUT_FILENO)`.
+- Color is enabled only when stdout is a TTY and `NO_COLOR` is empty.
 - `Thread.sleep(forTimeInterval:)` drives repeat mode.
 - CSV/TSV use integer KB values and print the header once.
 
@@ -209,7 +209,7 @@ Implementation notes:
 | CSV/TSV | Yes | Yes | No |
 | Top processes | Optional Python + footprint fallback | `proc_pid_rusage` + footprint | `proc_pid_rusage` |
 | Repeat mechanism | `sleep` loop | `Thread.sleep` loop | `Timer` |
-| Color control | TTY + `NO_COLOR` | TTY only | SwiftUI colors |
+| Color control | TTY + `NO_COLOR` | TTY + `NO_COLOR` | SwiftUI colors |
 | Acquisition failure handling | Non-zero exit / failed parse | `fatalError` | `fatalError` |
 
 The shell implementation intentionally remains a standalone single file. The Swift targets share `SwiftFreeCore` and are exposed through one root package and one Xcode project.
@@ -235,7 +235,7 @@ Also verify:
 - `--top 3` produces three rows, `--top 0` hides the section, and `--top all --filter <term>` filters correctly.
 - `--group auto`, `cmd`, and `none` produce different row counts as expected.
 - `--expert` appends the `comp`, `disk`, `pageq`, `misc`, and `faults` rows.
-- `NO_COLOR=1` disables shell colors.
+- `NO_COLOR=1` disables colors in both implementations.
 - Piping the Swift CLI disables colors.
 
 ## 9. Troubleshooting
@@ -252,7 +252,7 @@ Colors are disabled when stdout is not a TTY or when `NO_COLOR` is set. Test in 
 
 ### Swift CLI still has colors when redirected
 
-It should not; color depends on `isatty`. If you need to force plain output, redirect stdout to a file or pipe. Unlike the shell version, `NO_COLOR` is not read.
+It should not; color depends on `isatty` and `NO_COLOR`. If you need to force plain output, set `NO_COLOR=1` or redirect stdout to a file or pipe.
 
 ### `hardware` is 0
 
@@ -296,7 +296,6 @@ The CSV schema intentionally omits `total` and `hardware`. Obtain total separate
 
 ## 10. Known limitations and polish backlog
 
-- `NO_COLOR` parity between shell and Swift CLI.
 - No automated tests, CI, linting, or formatting configuration.
 - No historical data, charting, or export in the app.
 - No code signing or notarization in the bundle script.

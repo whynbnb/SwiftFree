@@ -125,13 +125,16 @@ collect_memory() {
     KERNEL_KB=$WIRED_KB
     COMPRESSED_KB=$COMP_OCCUPIED_KB
     APP_KB=$((ANONYMOUS_KB - PURGEABLE_KB))
+    if [ "$APP_KB" -lt 0 ]; then APP_KB=0; fi
     CACHE_KB=$FILEBACKED_KB
     AVAILABLE_KB=$((FREE_KB + THROTTLED_KB))
     REUSABLE_KB=$((PURGEABLE_KB + CACHE_KB + AVAILABLE_KB))
     USED_KB=$((TOTAL_KB - REUSABLE_KB))
+    if [ "$USED_KB" -lt 0 ]; then USED_KB=0; fi
 
     # Compression
     COMP_SAVED_KB=$((COMP_STORED_KB - COMP_OCCUPIED_KB))
+    if [ "$COMP_SAVED_KB" -lt 0 ]; then COMP_SAVED_KB=0; fi
     if [ "$COMP_STORED_KB" -gt 0 ]; then
         COMP_RATIO=$((COMP_OCCUPIED_KB * 100 / COMP_STORED_KB))
     else
@@ -266,7 +269,6 @@ print_expert() {
         "" "tfault" "cow" "zero-fill"
     printf "  ${C_KEY}%-8s${C_END} ${C_DIM}%10s %10s %10s${C_END}\n" \
         "faults:" "$(fmt_count $TFAULTS)" "$(fmt_count $COW)" "$(fmt_count $ZERO_FILLED)"
-    echo ""
 }
 
 # ─── Output: Top Processes ─────────────────────────────────
@@ -380,7 +382,7 @@ for line in sys.stdin:
                 else limit = m
                 if (use_rss == 0 && (have_fp == 0 || precise == 1)) {
                     for (i = 1; i <= limit; i++) {
-                        if (s_count[i] > 1 || precise == 1) {
+                        if (s_count[i] > 1 || have_fp == 0) {
                             fp = footprint_for_pids(s_pids[i])
                             if (fp > 0) s_mem[i] = fp
                         }
@@ -437,8 +439,7 @@ for line in sys.stdin:
         if (group == "cmd") return exe_path(cmd)
         if (match(cmd, /^\/(System\/)?Applications\//) && match(cmd, /\.app\//)) {
             key = cmd
-            sub(/^\/(System\/)?Applications\//, "", key)
-            sub(/\.app\/.*/, "", key)
+            sub(/\.app\/.*/, ".app", key)
             return key
         }
         return exe_path(cmd)
@@ -509,6 +510,9 @@ for line in sys.stdin:
         if (mb >= 100) return C_YEL
         return C_GRN
     }
+    function precise_suffix() {
+        return (use_rss == 0 && precise == 1) ? " (precise)" : ""
+    }
     function fmt_pids(pids_str,   arr, n, out, shown, i) {
         n = split(pids_str, arr, "|")
         out = ""
@@ -520,7 +524,7 @@ for line in sys.stdin:
     function print_top_ungrouped(   i, label, color) {
         label = (use_rss == 1 || (have_fp == 0 && precise == 0)) ? "RSS" : "MEM"
         print ""
-        printf("  %sTop %d processes by %s (ungrouped)%s\n", C_UL, total, label, C_ULOFF)
+        printf("  %sTop %d processes by %s (ungrouped)%s%s\n", C_UL, total, label, precise_suffix(), C_ULOFF)
         print ""
         printf("  %s%10s  %11s  %6s  %s%s\n", C_DIM, label, "ELAPSED", "PID", "COMMAND", C_END)
         for (i = 1; i <= total; i++) {
@@ -534,7 +538,7 @@ for line in sys.stdin:
     function print_top_grouped(   i, label, color) {
         label = (use_rss == 1) ? "RSS" : "MEM"
         print ""
-        printf("  %sTop %d processes by %s with --group %s%s\n", C_UL, m, label, group, C_ULOFF)
+        printf("  %sTop %d processes by %s with --group %s%s%s\n", C_UL, m, label, group, precise_suffix(), C_ULOFF)
         print ""
         printf("  %s%10s  %11s  %5s  %-20s  %s%s\n", C_DIM, label, "ELAPSED", "CNT", "PID", "COMMAND", C_END)
         for (i = 1; i <= m; i++) {
@@ -588,6 +592,20 @@ use_rss=0
 precise=0
 expert=0
 
+is_positive_int() {
+    case "$1" in
+        ''|*[!0-9]*) return 1 ;;
+    esac
+    [ "$1" -gt 0 ]
+}
+
+is_nonnegative_int() {
+    case "$1" in
+        ''|*[!0-9]*) return 1 ;;
+    esac
+    return 0
+}
+
 case "${1:-}" in
     top)
         shift
@@ -606,19 +624,56 @@ while [ $# -gt 0 ]; do
         --csv)       format="csv";  shift ;;
         --tsv)       format="tsv";  shift ;;
         --no-header) header=0;      shift ;;
-        -s|--seconds) seconds="$2"; shift 2 ;;
-        -c|--count)   count="$2";   shift 2 ;;
+        -s|--seconds)
+            if [ $# -lt 2 ] || ! is_positive_int "$2"; then
+                echo "Error: -s requires a positive integer" >&2
+                exit 1
+            fi
+            seconds="$2"; shift 2 ;;
+        -c|--count)
+            if [ $# -lt 2 ] || ! is_positive_int "$2"; then
+                echo "Error: -c requires a positive integer" >&2
+                exit 1
+            fi
+            count="$2"; shift 2 ;;
         -n|--top)
-            top_n="$2"
-            [ "$top_n" = "all" ] && top_n=999999
+            if [ $# -lt 2 ]; then
+                echo "Error: --top requires a non-negative integer or 'all'" >&2
+                exit 1
+            fi
+            if [ "$2" = "all" ]; then
+                top_n=999999
+            elif is_nonnegative_int "$2"; then
+                top_n="$2"
+            else
+                echo "Error: --top requires a non-negative integer or 'all'" >&2
+                exit 1
+            fi
             shift 2 ;;
-        -g|--group)  group="$2";   shift 2 ;;
-        -f|--filter) filter="$2";  shift 2 ;;
+        -g|--group)
+            if [ $# -lt 2 ]; then
+                echo "Error: --group requires auto, cmd, or none" >&2
+                exit 1
+            fi
+            case "$2" in
+                auto|cmd|none) group="$2" ;;
+                *)
+                    echo "Error: --group requires auto, cmd, or none" >&2
+                    exit 1 ;;
+            esac
+            shift 2 ;;
+        -f|--filter)
+            if [ $# -lt 2 ]; then
+                echo "Error: --filter requires a regular expression" >&2
+                exit 1
+            fi
+            filter="$2"; shift 2 ;;
         --rss)       use_rss=1;    shift ;;
         -p|--precise) precise=1;   shift ;;
         -e|--expert) expert=1;     shift ;;
         -h|--help)
             echo "Usage: free.sh [--csv|--tsv] [--no-header] [-s N] [-c N]"
+            echo "       free.sh top [N|all] [--group MODE] [--filter REGEX] [--rss] [--precise]"
             echo "                [--top N|all] [--group auto|cmd|none] [--filter REGEX]"
             echo "                [--rss] [--precise] [--expert]"
             echo "  --csv           CSV output (flat, single line)"
@@ -629,8 +684,8 @@ while [ $# -gt 0 ]; do
             echo "  -n, --top N     Top N processes by memory (default 10, 0 hides, all shows every match)"
             echo "  -g, --group M   Grouping: auto (app bundle), cmd (executable), none"
             echo "  -f, --filter R  Keep processes whose command matches the regular expression"
-            echo "  --rss           Skip footprint and rank by RSS"
-            echo "  -p, --precise   Use footprint for every multi-process group"
+            echo "  --rss           Use RSS instead of phys_footprint"
+            echo "  -p, --precise   Deduplicate shared memory for multi-process groups via footprint"
             echo "  -e, --expert    Show compressor, reclaim, disk, misc, and fault detail"
             exit 0 ;;
         *) shift ;;
@@ -640,6 +695,13 @@ done
 # Default -s 1 when -c is set without -s
 if [ "$count" -gt 0 ] && [ "$seconds" -eq 0 ]; then
     seconds=1
+fi
+
+if [ -n "$filter" ]; then
+    if ! awk -v re="$filter" 'BEGIN { if ("" ~ re) exit 0; exit 0 }' </dev/null >/dev/null 2>&1; then
+        echo "Error: --filter requires a valid regular expression" >&2
+        exit 1
+    fi
 fi
 
 setup_colors

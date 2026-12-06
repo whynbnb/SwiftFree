@@ -74,7 +74,7 @@ The Swift CLI and SwiftUI app share the `SwiftFreeCore` library. The shell scrip
 | Output | Table / CSV / TSV | Table / CSV / TSV | Interactive dashboard |
 | Top processes | `phys_footprint` via optional Python, else RSS; `--precise` refinement | `phys_footprint` + grouping/filter | `phys_footprint` or RSS + grouping/precise |
 | Repeat mode | `-s`, `-c` | `-s`, `-c` | Timer, 1–10 s |
-| Color control | TTY + `NO_COLOR` | TTY only | SwiftUI colors |
+| Color control | TTY + `NO_COLOR` | TTY + `NO_COLOR` | SwiftUI colors |
 | Minimum macOS | Current macOS with standard tools | 15 | 15 |
 | Dependencies | `sysctl`, `vm_stat`, `awk`, `sed`, `grep`, `tr`, `bc`; optional `python3`/`footprint` for process detail | None beyond system frameworks | None beyond system frameworks |
 

@@ -74,7 +74,7 @@ Swift CLI 与 SwiftUI App 共享 `SwiftFreeCore` 库；Shell 脚本保留自己�
 | 输出 | Table / CSV / TSV | Table / CSV / TSV | 交互式仪表盘 |
 | 进程排行 | 可选 Python 调用 `phys_footprint`，否则 RSS；`--precise` 修正 | `phys_footprint` + 分组/过滤 | `phys_footprint` 或 RSS + 分组/精确 |
 | 循环模式 | `-s`、`-c` | `-s`、`-c` | Timer，1–10 秒 |
-| 颜色控制 | TTY + `NO_COLOR` | 仅 TTY | SwiftUI 颜色 |
+| 颜色控制 | TTY + `NO_COLOR` | TTY + `NO_COLOR` | SwiftUI 颜色 |
 | 最低 macOS | 当前 macOS（含标准命令行工具） | 15 | 15 |
 | 依赖 | `sysctl`、`vm_stat`、`awk`、`sed`、`grep`、`tr`、`bc`；进程详情可选 `python3`/`footprint` | 系统框架之外无依赖 | 系统框架之外无依赖 |
 

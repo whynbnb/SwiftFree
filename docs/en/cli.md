@@ -41,7 +41,7 @@ Notes:
 - Unknown arguments are ignored by both implementations.
 - `--no-header` only affects CSV/TSV. The table always includes its own headings.
 - `--top` and `--expert` only affect table output; CSV/TSV keep their fixed 21-column schema.
-- Use positive integers for `-s` and `-c`. The Swift CLI validates this and exits with an error; the shell script does not perform strict validation.
+- Both implementations validate `-s`/`-c` (positive integers), `--top` (a non-negative integer or `all`), and `--group` (`auto`, `cmd`, or `none`); invalid or missing values print an error and exit with status `1`.
 
 ## 3. Loop behavior
 
@@ -102,7 +102,7 @@ The top section mirrors upstream `x free`:
   - `cmd` groups by executable path. Executables inside an app bundle collapse to the bundle path.
   - `none` shows one row per PID.
 - **Filtering.** `--filter` matches a regular expression against the full command line. Use it with `--top all` to list every match.
-- **Precise mode.** Grouped rows normally sum each process's physical footprint, so shared memory can be counted more than once. `--precise` calls `/usr/bin/footprint --noCategories` on multi-process groups and uses its deduplicated `Summary Footprint`.
+- **Precise mode.** Grouped rows normally sum each process's physical footprint, so shared memory can be counted more than once. `--precise` calls `/usr/bin/footprint --noCategories` on multi-process groups and uses its deduplicated `Summary Footprint`. When active, the section heading ends with `(precise)`; it has no effect with `--rss`.
 - **Elapsed.** A grouped row shows the elapsed time of its oldest process.
 - **PID column.** Grouped rows show up to two PIDs followed by `|...`; `--group none` shows the single PID.
 
@@ -226,9 +226,9 @@ swift build -c release --product SwiftFreeCli
 |---|---|---|
 | Color when stdout is a TTY | Yes | Yes |
 | Color when piped | No | No |
-| Honors `NO_COLOR` | Yes, any non-empty value disables color | No |
+| Honors `NO_COLOR` | Yes, any non-empty value disables color | Yes, any non-empty value disables color |
 
-For shell scripts, `NO_COLOR=1 ./shell/free.sh` is the reliable way to force plain output. For the Swift CLI, redirecting stdout is enough to disable color.
+Both implementations honor `NO_COLOR=1` for forced plain output. They also disable color automatically when stdout is not a TTY.
 
 Process memory uses the upstream thresholds: green below 100 MiB, yellow 100–500 MiB, magenta 500 MiB–1 GiB, and bold red at or above 1 GiB.
 
@@ -237,7 +237,8 @@ Process memory uses the upstream thresholds: green below 100 MiB, yellow 100–5
 ### Shell
 
 - `-h` exits `0`.
-- Invalid or missing option values are not strictly validated.
+- Invalid `-s`/`-c`/`--top`/`--group` values and missing option values print an error to stderr and exit `1`.
+- Invalid `--filter` regular expressions print an error to stderr and exit `1`.
 - `set -e` is enabled, so a failed core command such as `sysctl` or a parse failure can terminate the script with a non-zero status.
 - Interrupted `sleep` exits with `130`.
 - The optional Python fast path degrades to RSS if `python3` is missing or fails.
@@ -246,7 +247,7 @@ Process memory uses the upstream thresholds: green below 100 MiB, yellow 100–5
 
 - `-h` exits `0`.
 - Invalid `-s`/`-c`/`--top`/`--group` values print an error to stderr and exit `1`.
-- An invalid `--filter` regular expression yields an empty top list instead of stopping the memory table.
+- Invalid `--filter` patterns print an error to stderr and exit `1`. The shell version uses POSIX ERE via `awk`; the Swift CLI uses ICU regex, so patterns such as inline `(?i)` flags are CLI-only.
 - A failed `host_statistics64` call triggers `fatalError`, which terminates abnormally.
 - No custom signal handling; `Ctrl-C` uses the default behavior.
 
@@ -257,8 +258,9 @@ Process memory uses the upstream thresholds: green below 100 MiB, yellow 100–5
 | Acquisition | `sysctl` + `vm_stat` text parsing | Mach + sysctl APIs |
 | Top process memory | `proc_pid_rusage` via optional Python, otherwise RSS | `proc_pid_rusage` directly |
 | Human formatting | `bc` for unit conversion | Native Swift arithmetic |
-| Input validation | Loose | Strict for `-s`/`-c`/`--top`/`--group` |
-| `NO_COLOR` | Supported | Not supported |
+| Filter regex | POSIX ERE via `awk` | ICU via `String.range(of:)` |
+| Input validation | Strict for `-s`/`-c`/`--top`/`--group` | Strict for `-s`/`-c`/`--top`/`--group` |
+| `NO_COLOR` | Supported | Supported |
 | Platform | macOS with standard tools | macOS 15+ |
 | Help text | `Usage: free.sh` | `Usage: SwiftFreeCli` |
 
