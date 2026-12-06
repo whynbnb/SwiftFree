@@ -2,6 +2,8 @@ import SwiftUI
 import AppKit
 
 struct AboutView: View {
+    @ObservedObject var settings: AppSettings
+
     private let repositoryURL = URL(string: "https://github.com/whynbnb/SwiftFree")!
 
     private var version: String {
@@ -24,15 +26,20 @@ struct AboutView: View {
             Text("SwiftFree")
                 .font(.system(size: 28, weight: .semibold))
 
-            Text("Version \(version)")
+            Text(settings.text("Version \(version)", zh: "版本 \(version)"))
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
 
-            Text("A lightweight macOS memory monitor that separates genuinely used memory from reclaimable memory.")
-                .multilineTextAlignment(.center)
-                .foregroundStyle(.secondary)
-                .fixedSize(horizontal: false, vertical: true)
-                .frame(maxWidth: 320)
+            Text(
+                settings.text(
+                    "A lightweight macOS memory monitor that separates genuinely used memory from reclaimable memory.",
+                    zh: "一款轻量的 macOS 内存监视器，区分真实占用与可回收内存。"
+                )
+            )
+            .multilineTextAlignment(.center)
+            .foregroundStyle(.secondary)
+            .fixedSize(horizontal: false, vertical: true)
+            .frame(maxWidth: 320)
 
             Link(destination: repositoryURL) {
                 Text("github.com/whynbnb/SwiftFree")
@@ -41,11 +48,12 @@ struct AboutView: View {
 
             Divider()
 
-            Text("Open source under the MIT License.")
+            Text(settings.text("Open source under the MIT License.", zh: "基于 MIT 许可证开源。"))
                 .font(.caption)
                 .foregroundStyle(.secondary)
         }
         .padding(30)
         .frame(width: 420)
+        .navigationTitle(settings.text("About SwiftFree", zh: "关于 SwiftFree"))
     }
 }

@@ -53,10 +53,12 @@ open build/SwiftFree.app
 
 | 文件 | 职责 |
 |---|---|
-| `Sources/SwiftFreeApp/SwiftFreeApp.swift` | `@main` 入口、共享监视器、窗口场景、应用菜单命令 |
+| `Sources/SwiftFreeApp/SwiftFreeApp.swift` | `@main` 入口、共享监视器/设置、窗口场景、应用菜单命令 |
+| `Sources/SwiftFreeApp/AppSettings.swift` | 持久化主题、语言、菜单栏设置与界面文案 |
 | `Sources/SwiftFreeApp/StatusBarController.swift` | 菜单栏状态项、间隔子菜单、锁定与刷新操作 |
 | `Sources/SwiftFreeApp/ContentView.swift` | 左右分栏与仪表盘分区 |
 | `Sources/SwiftFreeApp/MemoryViewModel.swift` | 定时刷新、锁定状态与发布快照 |
+| `Sources/SwiftFreeApp/SettingsView.swift` | 设置窗口：外观、语言、菜单栏 |
 | `Sources/SwiftFreeApp/VisualEffectView.swift` | 玻璃背景与透明窗口配置 |
 | `Sources/SwiftFreeApp/AboutView.swift` | 关于窗口：图标、版本、链接、MIT 说明 |
 | `Sources/SwiftFreeCore/MemoryInfo.swift` | 共享的 Mach/sysctl 采集与派生指标 |
@@ -89,6 +91,7 @@ AppDelegate.applicationDidFinishLaunching
 - 修改间隔会通过 `updateInterval(_:)` 在监控运行且未锁定时重启 Timer。
 - “Refresh Now” 直接调用 `refresh()`，锁定状态下也可手动刷新。
 - 锁定会暂停自动刷新，但不清空当前数值。
+- 主题、语言和菜单栏显示状态通过 `UserDefaults` 持久化。
 - 所选间隔与锁定状态不会跨启动保存。
 - `MemoryViewModel` 标记为 `@MainActor`，采集在主 actor 上执行。
 
@@ -165,6 +168,16 @@ compressed  original  ratio  saved
 - GitHub 链接 `https://github.com/whynbnb/SwiftFree`
 - MIT 开源说明
 
+### 设置窗口
+
+可从 **SwiftFree > Settings…**（`⌘,`）或菜单栏状态项的 **Settings…** 打开。
+
+- **外观** — `跟随系统`、`浅色`、`深色`。通过 `NSApp.appearance` 应用到整个 App。
+- **界面** — `跟随系统`、`中文`、`English`。切换后仪表盘、关于窗口、菜单栏菜单和设置窗口立即更新；`wired`、`compressed`、`purgeable` 等技术指标名保持英文，与 CLI 和系统计数器一致。
+- **菜单栏** — 控制是否显示状态项。关闭后 SwiftFree 会移除 `NSStatusItem`，不再占用菜单栏，并在关闭最后一个窗口后退出。
+
+主题、语言和菜单栏显示状态会跨启动保存；刷新间隔和锁定状态不会。
+
 ## 7. 颜色规则
 
 | 元素 | 规则 |
@@ -219,7 +232,7 @@ Xcode 通过 `ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon` 编译该资源目�
 
 - 没有历史记录、图表或数据导出。
 - 没有通知。
-- 不保存设置；刷新间隔和锁定状态在启动时重置。
+- 主题、语言和菜单栏显示状态会保存；刷新间隔和锁定状态在启动时重置。
 - 第三方菜单栏管理工具可能隐藏状态项，需要在对应工具中允许显示。
 - App 内没有 CSV/TSV 导出。
 - `MemoryInfo.collect()` 在 `host_statistics64` 失败时调用 `fatalError`，没有应用内恢复路径。

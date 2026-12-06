@@ -167,8 +167,13 @@ swift scripts/generate-icon.swift
 - `startMonitoring()` 立即刷新并创建一个重复 `Timer`。
 - `setLocked(_:)` 暂停或重启 Timer；锁定期间 `refresh()` 仍可手动刷新。
 - `updateInterval(_:)` 修改间隔，并在监控中且未锁定时重启 Timer。
-- `StatusBarController` 创建 `NSStatusItem`，标题显示使用率，`NSMenu` 中折叠间隔子菜单、锁定与刷新操作。
+- `StatusBarController` 创建 `NSStatusItem`，标题显示使用率，`NSMenu` 中折叠间隔子菜单、锁定、刷新、设置、关于和退出操作。
 - 窗口标题栏也提供紧凑的间隔计时器菜单，状态项被隐藏时仍可切换。
+- `AppSettings` 将 `theme`、`language`、`menuBarEnabled` 持久化到 `UserDefaults` 的 `settings.*` 键。
+- `AppDelegate` 通过 `NSApp.appearance` 应用主题，根据 `menuBarEnabled` 创建或移除状态项，并在关闭最后一个窗口时返回 `!menuBarEnabled`。
+- 本地化是轻量运行时方案：`AppSettings.text(_:zh:)` 和 `intervalTitle(_:)` 直接选择中英文，不依赖 `.strings` 资源。
+- `SettingsView` 使用分组 `Form`；`AppCommands` 替换系统关于/设置/退出菜单项并打开对应 `Window` 场景。
+- `AppCommands` 不会响应设置变化，因此 `AppDelegate.updateAppMenuTitles()` 在语言切换时直接改写关于/设置/退出标题。
 - App 通过 `import SwiftFreeCore` 使用与 CLI 相同的公式。
 - 界面是 `NavigationSplitView`，左侧为侧边栏，右侧 `ScrollView` 包含概览、逻辑层、物理层、压缩分区。
 - `VisualEffectView` 提供玻璃背景，`WindowConfigurator` 将窗口设为透明。

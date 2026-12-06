@@ -5,24 +5,26 @@ import SwiftFreeCore
 /// Owns the status item in the menu bar.
 ///
 /// Using `NSStatusItem` directly keeps the item visible and the title
-/// up-to-date on every refresh, including on systems where SwiftUI's
-/// `MenuBarExtra` is hidden by a menu bar manager.
+/// up-to-date on every refresh. The controller is created and removed as the
+/// "Show menu bar icon" setting changes.
 @MainActor
 final class StatusBarController: NSObject {
     private let monitor: MemoryViewModel
+    private let settings: AppSettings
     private let statusItem: NSStatusItem
     private let menu = NSMenu()
-    private let summaryItem = NSMenuItem(title: "", action: nil, keyEquivalent: "")
-    private let intervalMenu = NSMenu()
+    private var summaryItem: NSMenuItem!
+    private var lockItem: NSMenuItem!
     private var intervalItems: [NSMenuItem] = []
-    private let lockItem = NSMenuItem(title: "Lock Updates", action: nil, keyEquivalent: "")
     private var cancellables: Set<AnyCancellable> = []
 
     var onOpenMain: (() -> Void)?
     var onOpenAbout: (() -> Void)?
+    var onOpenSettings: (() -> Void)?
 
-    init(monitor: MemoryViewModel) {
+    init(monitor: MemoryViewModel, settings: AppSettings) {
         self.monitor = monitor
+        self.settings = settings
         self.statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
         super.init()
 
@@ -30,6 +32,11 @@ final class StatusBarController: NSObject {
         configureMenu()
         observeMonitor()
         updateContent()
+    }
+
+    func remove() {
+        cancellables.removeAll()
+        NSStatusBar.system.removeStatusItem(statusItem)
     }
 
     private func configureButton() {
@@ -40,23 +47,29 @@ final class StatusBarController: NSObject {
         button.image = image
         button.imagePosition = .imageLeading
         button.font = .monospacedDigitSystemFont(ofSize: NSFont.systemFontSize, weight: .regular)
-        button.toolTip = "SwiftFree memory monitor"
+        button.toolTip = settings.text("SwiftFree memory monitor", zh: "SwiftFree 内存监视器")
     }
 
     private func configureMenu() {
         menu.autoenablesItems = false
+        menu.removeAllItems()
 
+        summaryItem = NSMenuItem(title: "", action: nil, keyEquivalent: "")
         summaryItem.isEnabled = false
         menu.addItem(summaryItem)
         menu.addItem(.separator())
 
-        let intervalRoot = NSMenuItem(title: "Refresh Interval", action: nil, keyEquivalent: "")
-        intervalRoot.submenu = intervalMenu
-        menu.addItem(intervalRoot)
+        let intervalRoot = NSMenuItem(
+            title: settings.text("Refresh Interval", zh: "刷新间隔"),
+            action: nil,
+            keyEquivalent: ""
+        )
+        let intervalMenu = NSMenu()
+        intervalItems = []
 
         for seconds in [1, 2, 5, 10] {
             let item = NSMenuItem(
-                title: seconds == 1 ? "1 second" : "\(seconds) seconds",
+                title: settings.intervalTitle(TimeInterval(seconds)),
                 action: #selector(selectInterval(_:)),
                 keyEquivalent: ""
             )
@@ -66,27 +79,54 @@ final class StatusBarController: NSObject {
             intervalItems.append(item)
         }
 
-        let refreshItem = NSMenuItem(title: "Refresh Now", action: #selector(refreshNow), keyEquivalent: "")
+        intervalRoot.submenu = intervalMenu
+        menu.addItem(intervalRoot)
+
+        let refreshItem = NSMenuItem(
+            title: settings.text("Refresh Now", zh: "立即刷新"),
+            action: #selector(refreshNow),
+            keyEquivalent: ""
+        )
         refreshItem.target = self
         menu.addItem(refreshItem)
 
+        lockItem = NSMenuItem(title: "", action: #selector(toggleLock), keyEquivalent: "")
         lockItem.target = self
-        lockItem.action = #selector(toggleLock)
         menu.addItem(lockItem)
 
         menu.addItem(.separator())
 
-        let openItem = NSMenuItem(title: "Open SwiftFree", action: #selector(openMain), keyEquivalent: "")
+        let openItem = NSMenuItem(
+            title: settings.text("Open SwiftFree", zh: "打开 SwiftFree"),
+            action: #selector(openMain),
+            keyEquivalent: ""
+        )
         openItem.target = self
         menu.addItem(openItem)
 
-        let aboutItem = NSMenuItem(title: "About SwiftFree", action: #selector(openAbout), keyEquivalent: "")
+        let settingsItem = NSMenuItem(
+            title: settings.text("Settings…", zh: "设置…"),
+            action: #selector(openSettings),
+            keyEquivalent: ""
+        )
+        settingsItem.target = self
+        menu.addItem(settingsItem)
+
+        let aboutItem = NSMenuItem(
+            title: settings.text("About SwiftFree", zh: "关于 SwiftFree"),
+            action: #selector(openAbout),
+            keyEquivalent: ""
+        )
         aboutItem.target = self
         menu.addItem(aboutItem)
 
         menu.addItem(.separator())
 
-        let quitItem = NSMenuItem(title: "Quit SwiftFree", action: #selector(quit), keyEquivalent: "q")
+        let quitItem = NSMenuItem(
+            title: settings.text("Quit SwiftFree", zh: "退出 SwiftFree"),
+            action: #selector(quit),
+            keyEquivalent: "q"
+        )
         quitItem.target = self
         menu.addItem(quitItem)
 
@@ -108,19 +148,37 @@ final class StatusBarController: NSObject {
             .receive(on: RunLoop.main)
             .sink { [weak self] _ in self?.updateContent() }
             .store(in: &cancellables)
+
+        settings.$language
+            .dropFirst()
+            .receive(on: RunLoop.main)
+            .sink { [weak self] _ in self?.rebuildMenu() }
+            .store(in: &cancellables)
+    }
+
+    private func rebuildMenu() {
+        configureButton()
+        configureMenu()
+        updateContent()
     }
 
     private func updateContent() {
         guard let info = monitor.info else {
             statusItem.button?.title = " —"
-            summaryItem.title = "Collecting…"
+            summaryItem.title = settings.text("Collecting…", zh: "正在采集…")
             updateMenuState()
             return
         }
 
-        statusItem.button?.title = " \(Int(info.usedPercent.rounded()))%"
-        summaryItem.title = "Used \(Int(info.usedPercent.rounded()))% · "
-            + "\(MemoryInfo.humanReadable(info.usedKB)) of \(MemoryInfo.humanReadable(info.totalKB))"
+        let percent = Int(info.usedPercent.rounded())
+        let used = MemoryInfo.humanReadable(info.usedKB)
+        let total = MemoryInfo.humanReadable(info.totalKB)
+
+        statusItem.button?.title = " \(percent)%"
+        summaryItem.title = settings.text(
+            "Used \(percent)% · \(used) of \(total)",
+            zh: "已用 \(percent)% · \(used) / \(total)"
+        )
         updateMenuState()
     }
 
@@ -129,7 +187,9 @@ final class StatusBarController: NSObject {
             item.state = TimeInterval(item.tag) == monitor.interval ? .on : .off
         }
         lockItem.state = monitor.isLocked ? .on : .off
-        lockItem.title = monitor.isLocked ? "Unlock Updates" : "Lock Updates"
+        lockItem.title = monitor.isLocked
+            ? settings.text("Unlock Updates", zh: "解锁刷新")
+            : settings.text("Lock Updates", zh: "锁定刷新")
     }
 
     @objc private func selectInterval(_ sender: NSMenuItem) {
@@ -150,6 +210,10 @@ final class StatusBarController: NSObject {
 
     @objc private func openAbout() {
         onOpenAbout?()
+    }
+
+    @objc private func openSettings() {
+        onOpenSettings?()
     }
 
     @objc private func quit() {

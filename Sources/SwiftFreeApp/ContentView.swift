@@ -25,12 +25,13 @@ enum AppSection: String, CaseIterable, Identifiable {
 
 struct ContentView: View {
     @ObservedObject var vm: MemoryViewModel
+    @ObservedObject var settings: AppSettings
     @State private var selection: AppSection? = .overview
 
     var body: some View {
         NavigationSplitView {
             List(AppSection.allCases, selection: $selection) { section in
-                Label(section.title, systemImage: section.systemImage)
+                Label(sectionTitle(section), systemImage: section.systemImage)
                     .tag(section)
             }
             .listStyle(.sidebar)
@@ -52,17 +53,17 @@ struct ContentView: View {
                             vm.updateInterval(value)
                         } label: {
                             if vm.interval == value {
-                                Label(intervalMenuTitle(value), systemImage: "checkmark")
+                                Label(settings.intervalTitle(value), systemImage: "checkmark")
                             } else {
-                                Text(intervalMenuTitle(value))
+                                Text(settings.intervalTitle(value))
                             }
                         }
                     }
                 } label: {
-                    Label(intervalShortTitle(vm.interval), systemImage: "timer")
+                    Label(settings.intervalTitle(vm.interval, short: true), systemImage: "timer")
                         .labelStyle(.titleAndIcon)
                 }
-                .help("Refresh interval")
+                .help(settings.text("Refresh interval", zh: "刷新间隔"))
             }
 
             ToolbarItem(placement: .primaryAction) {
@@ -70,20 +71,26 @@ struct ContentView: View {
                     vm.toggleLock()
                 } label: {
                     Label(
-                        vm.isLocked ? "Unlock" : "Lock",
+                        vm.isLocked
+                            ? settings.text("Unlock", zh: "解锁")
+                            : settings.text("Lock", zh: "锁定"),
                         systemImage: vm.isLocked ? "lock.fill" : "lock.open"
                     )
                 }
-                .help(vm.isLocked ? "Resume automatic refresh" : "Pause automatic refresh")
+                .help(
+                    vm.isLocked
+                        ? settings.text("Resume automatic refresh", zh: "恢复自动刷新")
+                        : settings.text("Pause automatic refresh", zh: "暂停自动刷新")
+                )
             }
 
             ToolbarItem(placement: .primaryAction) {
                 Button {
                     vm.refresh()
                 } label: {
-                    Label("Refresh Now", systemImage: "arrow.clockwise")
+                    Label(settings.text("Refresh Now", zh: "立即刷新"), systemImage: "arrow.clockwise")
                 }
-                .help("Refresh now")
+                .help(settings.text("Refresh now", zh: "立即刷新"))
             }
         }
     }
@@ -123,19 +130,19 @@ struct ContentView: View {
         if let m = vm.info {
             VStack(alignment: .leading, spacing: 12) {
                 HStack(alignment: .firstTextBaseline) {
-                    Text("Memory Overview").font(.headline)
+                    Text(settings.text("Memory Overview", zh: "内存概览")).font(.headline)
                     Spacer()
                     if vm.isLocked {
-                        Label("Locked", systemImage: "lock.fill")
+                        Label(settings.text("Locked", zh: "已锁定"), systemImage: "lock.fill")
                             .font(.caption)
                             .foregroundStyle(.orange)
                     }
                 }
 
                 HStack(spacing: 20) {
-                    memCard("Total", m.totalKB, color: .primary)
-                    memCard("Used", m.usedKB, color: usageColor(m.usedPercent))
-                    memCard("Reusable", m.reusableKB, color: .green)
+                    memCard(settings.text("Total", zh: "总量"), m.totalKB, color: .primary)
+                    memCard(settings.text("Used", zh: "已用"), m.usedKB, color: usageColor(m.usedPercent))
+                    memCard(settings.text("Reusable", zh: "可回收"), m.reusableKB, color: .green)
                 }
 
                 // Usage bar
@@ -153,13 +160,17 @@ struct ContentView: View {
 
                 // Swap
                 HStack(spacing: 20) {
-                    memCard("Swap Total", m.swapTotalKB, color: .primary)
-                    memCard("Swap Used", m.swapUsedKB, color: m.swapUsedPercent > 50 ? .red : .secondary)
-                    memCard("Swap Free", m.swapFreeKB, color: .green)
+                    memCard(settings.text("Swap Total", zh: "Swap 总量"), m.swapTotalKB, color: .primary)
+                    memCard(
+                        settings.text("Swap Used", zh: "Swap 已用"),
+                        m.swapUsedKB,
+                        color: m.swapUsedPercent > 50 ? .red : .secondary
+                    )
+                    memCard(settings.text("Swap Free", zh: "Swap 可用"), m.swapFreeKB, color: .green)
                 }
             }
         } else {
-            ProgressView("Collecting...")
+            ProgressView(settings.text("Collecting...", zh: "正在采集…"))
         }
     }
 
@@ -168,7 +179,7 @@ struct ContentView: View {
     private var detailSection: some View {
         if let m = vm.info {
             VStack(alignment: .leading, spacing: 8) {
-                Text("Detail (Logic Layer)").font(.headline)
+                Text(settings.text("Detail (Logic Layer)", zh: "详情（逻辑层）")).font(.headline)
                 Grid(alignment: .trailing, horizontalSpacing: 16, verticalSpacing: 4) {
                     GridRow {
                         Text("hardware").fontWeight(.medium).foregroundStyle(.secondary)
@@ -200,7 +211,7 @@ struct ContentView: View {
     private var vmstatSection: some View {
         if let m = vm.info {
             VStack(alignment: .leading, spacing: 8) {
-                Text("vm_stat (Physical Layer)").font(.headline)
+                Text(settings.text("vm_stat (Physical Layer)", zh: "vm_stat（物理层）")).font(.headline)
                 Grid(alignment: .trailing, horizontalSpacing: 16, verticalSpacing: 4) {
                     GridRow {
                         Text("hardware").foregroundStyle(.secondary)
@@ -234,7 +245,7 @@ struct ContentView: View {
     private var compressionSection: some View {
         if let m = vm.info {
             VStack(alignment: .leading, spacing: 8) {
-                Text("Memory Compression").font(.headline)
+                Text(settings.text("Memory Compression", zh: "内存压缩")).font(.headline)
                 Grid(alignment: .trailing, horizontalSpacing: 16, verticalSpacing: 4) {
                     GridRow {
                         Text("compressed").foregroundStyle(.secondary)
@@ -256,12 +267,11 @@ struct ContentView: View {
     }
 
     // MARK: - Helpers
-    private func intervalShortTitle(_ interval: TimeInterval) -> String {
-        "\(Int(interval))s"
-    }
-
-    private func intervalMenuTitle(_ interval: TimeInterval) -> String {
-        interval == 1 ? "1 second" : "\(Int(interval)) seconds"
+    private func sectionTitle(_ section: AppSection) -> String {
+        switch section {
+        case .overview:
+            return settings.text("Overview", zh: "概览")
+        }
     }
 
     private func h(_ kb: UInt64) -> String {

@@ -1,0 +1,80 @@
+import Foundation
+import Combine
+
+enum AppTheme: String, CaseIterable, Identifiable {
+    case system
+    case light
+    case dark
+
+    var id: String { rawValue }
+}
+
+enum AppLanguage: String, CaseIterable, Identifiable {
+    case system
+    case chinese
+    case english
+
+    var id: String { rawValue }
+}
+
+/// User preferences persisted in `UserDefaults`.
+///
+/// The resolved language controls the in-app strings; technical metric names
+/// such as `wired` and `compressed` intentionally stay in English to match the
+/// CLI and the underlying system counters.
+@MainActor
+final class AppSettings: ObservableObject {
+    @Published var theme: AppTheme {
+        didSet { defaults.set(theme.rawValue, forKey: Keys.theme) }
+    }
+
+    @Published var language: AppLanguage {
+        didSet { defaults.set(language.rawValue, forKey: Keys.language) }
+    }
+
+    @Published var menuBarEnabled: Bool {
+        didSet { defaults.set(menuBarEnabled, forKey: Keys.menuBarEnabled) }
+    }
+
+    private let defaults: UserDefaults
+
+    private enum Keys {
+        static let theme = "settings.theme"
+        static let language = "settings.language"
+        static let menuBarEnabled = "settings.menuBarEnabled"
+    }
+
+    init(defaults: UserDefaults = .standard) {
+        self.defaults = defaults
+        theme = AppTheme(rawValue: defaults.string(forKey: Keys.theme) ?? "") ?? .system
+        language = AppLanguage(rawValue: defaults.string(forKey: Keys.language) ?? "") ?? .system
+        menuBarEnabled = defaults.object(forKey: Keys.menuBarEnabled) as? Bool ?? true
+    }
+
+    /// The language used for in-app text, with `system` resolved from the
+    /// preferred system language.
+    var isChinese: Bool {
+        switch language {
+        case .system:
+            return Locale.preferredLanguages.first?.lowercased().hasPrefix("zh") ?? false
+        case .chinese:
+            return true
+        case .english:
+            return false
+        }
+    }
+
+    func text(_ english: String, zh chinese: String) -> String {
+        isChinese ? chinese : english
+    }
+
+    func intervalTitle(_ interval: TimeInterval, short: Bool = false) -> String {
+        if short {
+            return "\(Int(interval))s"
+        }
+        if isChinese {
+            return interval == 1 ? "1 秒" : "\(Int(interval)) 秒"
+        }
+        return interval == 1 ? "1 second" : "\(Int(interval)) seconds"
+    }
+}

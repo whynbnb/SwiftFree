@@ -10,7 +10,7 @@ macOS 内存使用查看工具，源自 [`x free`](https://github.com/x-cmd/x-cm
 
 - **Shell** — 单文件脚本，无需构建
 - **Swift CLI** — 原生 Mach API，适合脚本调用
-- **SwiftUI App** — 实时内存仪表盘，支持菜单栏读数与玻璃窗口
+- **SwiftUI App** — 实时内存仪表盘，支持菜单栏读数、玻璃窗口与主题/语言设置
 
 [English](README.md) · [完整文档](docs/zh/README.md)
 

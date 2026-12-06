@@ -13,16 +13,19 @@
 		A740867627FA8908DAE8DCFF /* AboutView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 00439551EE7DD64F5D7679D3 /* AboutView.swift */; };
 		B2A07BD506F69CDED2A11819 /* main.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2A2185B76ECE51B36E317000 /* main.swift */; };
 		B801C361E2B0128954E61F32 /* MemoryViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2F292544CD22E2A170D82F0C /* MemoryViewModel.swift */; };
+		B8D5CE036FDDBC952100F604 /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 81056163D7F1D900103EAE09 /* SettingsView.swift */; };
 		D01726F5729791F93CCA7BB9 /* VisualEffectView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C247440230AB5CDC8E417B8E /* VisualEffectView.swift */; };
 		D0616E161E369DF5D6C4008C /* StatusBarController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8BCC128BC17A51D44DEBF692 /* StatusBarController.swift */; };
 		D6326DD5F08F3643AC2B9251 /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BEA91699B7209BD06FD8A017 /* ContentView.swift */; };
 		E90AC9B0045322A716446052 /* SwiftFreeCore in Frameworks */ = {isa = PBXBuildFile; productRef = 0E790409F23D3E612DCB37D4 /* SwiftFreeCore */; };
 		F32C72346BD94E32BCCC6727 /* SwiftFreeApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 421E489EE5BB40AFAEA0DB56 /* SwiftFreeApp.swift */; };
+		FD492B3C6F69DAE0A50144DE /* AppSettings.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0309D4DD072099C447F341EB /* AppSettings.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
 		00439551EE7DD64F5D7679D3 /* AboutView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AboutView.swift; sourceTree = "<group>"; };
 		01F62FB5BA6F3C1A6DCE39F1 /* build-app.sh */ = {isa = PBXFileReference; lastKnownFileType = text.script.sh; path = "build-app.sh"; sourceTree = "<group>"; };
+		0309D4DD072099C447F341EB /* AppSettings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppSettings.swift; sourceTree = "<group>"; };
 		1F1F0761EFA7A38A9866A100 /* Formatter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Formatter.swift; sourceTree = "<group>"; };
 		203FA28B484BBA77CB9CEEBD /* free.sh */ = {isa = PBXFileReference; lastKnownFileType = text.script.sh; path = free.sh; sourceTree = "<group>"; };
 		2A2185B76ECE51B36E317000 /* main.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = main.swift; sourceTree = "<group>"; };
@@ -30,6 +33,7 @@
 		421E489EE5BB40AFAEA0DB56 /* SwiftFreeApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SwiftFreeApp.swift; sourceTree = "<group>"; };
 		49DA65D7529128DAF271A70B /* project.yml */ = {isa = PBXFileReference; lastKnownFileType = text.yaml; path = project.yml; sourceTree = "<group>"; };
 		63934434FA9BA5B70C1E0E57 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
+		81056163D7F1D900103EAE09 /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
 		871284ADA0F01D1AF63238B2 /* Package.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Package.swift; sourceTree = "<group>"; };
 		8BCC128BC17A51D44DEBF692 /* StatusBarController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StatusBarController.swift; sourceTree = "<group>"; };
 		950F1079D7A2B4FDB991E535 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
@@ -140,8 +144,10 @@
 			isa = PBXGroup;
 			children = (
 				00439551EE7DD64F5D7679D3 /* AboutView.swift */,
+				0309D4DD072099C447F341EB /* AppSettings.swift */,
 				BEA91699B7209BD06FD8A017 /* ContentView.swift */,
 				2F292544CD22E2A170D82F0C /* MemoryViewModel.swift */,
+				81056163D7F1D900103EAE09 /* SettingsView.swift */,
 				8BCC128BC17A51D44DEBF692 /* StatusBarController.swift */,
 				421E489EE5BB40AFAEA0DB56 /* SwiftFreeApp.swift */,
 				C247440230AB5CDC8E417B8E /* VisualEffectView.swift */,
@@ -266,8 +272,10 @@
 			buildActionMask = 2147483647;
 			files = (
 				A740867627FA8908DAE8DCFF /* AboutView.swift in Sources */,
+				FD492B3C6F69DAE0A50144DE /* AppSettings.swift in Sources */,
 				D6326DD5F08F3643AC2B9251 /* ContentView.swift in Sources */,
 				B801C361E2B0128954E61F32 /* MemoryViewModel.swift in Sources */,
+				B8D5CE036FDDBC952100F604 /* SettingsView.swift in Sources */,
 				D0616E161E369DF5D6C4008C /* StatusBarController.swift in Sources */,
 				F32C72346BD94E32BCCC6727 /* SwiftFreeApp.swift in Sources */,
 				D01726F5729791F93CCA7BB9 /* VisualEffectView.swift in Sources */,

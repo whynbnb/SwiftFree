@@ -53,10 +53,12 @@ The bundle is not code-signed or notarized. It is intended for local use; distri
 
 | File | Responsibility |
 |---|---|
-| `Sources/SwiftFreeApp/SwiftFreeApp.swift` | `@main` entry point, shared monitor, window scenes, app menu command |
+| `Sources/SwiftFreeApp/SwiftFreeApp.swift` | `@main` entry point, shared monitor/settings, window scenes, app menu commands |
+| `Sources/SwiftFreeApp/AppSettings.swift` | Persisted theme, language, and menu bar preferences; UI strings |
 | `Sources/SwiftFreeApp/StatusBarController.swift` | Menu bar status item, interval submenu, lock and refresh actions |
 | `Sources/SwiftFreeApp/ContentView.swift` | Sidebar/detail split view and dashboard sections |
 | `Sources/SwiftFreeApp/MemoryViewModel.swift` | Timer-driven refresh, lock state, and published snapshot |
+| `Sources/SwiftFreeApp/SettingsView.swift` | Settings window: appearance, language, menu bar |
 | `Sources/SwiftFreeApp/VisualEffectView.swift` | Frosted-glass window background and transparent-window setup |
 | `Sources/SwiftFreeApp/AboutView.swift` | About window: icon, version, link, MIT notice |
 | `Sources/SwiftFreeCore/MemoryInfo.swift` | Shared Mach/sysctl collection and derived metrics |
@@ -89,6 +91,7 @@ Details:
 - Changing the interval restarts the timer through `updateInterval(_:)` when monitoring is active and unlocked.
 - “Refresh Now” calls `refresh()` directly, even while locked.
 - Locking pauses automatic refresh without clearing the current values.
+- Theme, language, and menu bar visibility are persisted in `UserDefaults`.
 - The selected interval and lock state are not persisted across launches.
 - `MemoryViewModel` is marked `@MainActor`; collection runs on the main actor.
 
@@ -165,6 +168,16 @@ The app menu's **About SwiftFree** item opens a dedicated window containing:
 - the GitHub link `https://github.com/whynbnb/SwiftFree`
 - the MIT open-source notice
 
+### Settings window
+
+Open it from **SwiftFree > Settings…** (`⌘,`) or the menu bar item's **Settings…** entry.
+
+- **Appearance** — `System`, `Light`, or `Dark`. The choice is applied to the whole app through `NSApp.appearance`.
+- **Interface** — `System`, `中文`, or `English`. Switching language updates the dashboard, About window, status menu, and Settings immediately. Technical metric names such as `wired`, `compressed`, and `purgeable` intentionally remain in English to match the CLI and system counters.
+- **Menu Bar** — toggles the status item. When it is off, SwiftFree removes its `NSStatusItem`, no longer occupies the menu bar, and quits after the last window closes.
+
+Theme, language, and menu bar visibility persist across launches. The refresh interval and lock state do not.
+
 ## 7. Color rules
 
 | Element | Rule |
@@ -219,7 +232,7 @@ The asset catalog and source image are tracked in git. There is no longer a root
 
 - No history, charts, or data export.
 - No notifications.
-- No persisted settings; the interval and lock state reset on launch.
+- Theme, language, and menu bar visibility persist; the interval and lock state reset on launch.
 - Third-party menu bar managers can hide the status item until it is allowed in their settings.
 - No CSV/TSV export in the app.
 - `MemoryInfo.collect()` calls `fatalError` if `host_statistics64` fails; there is no in-app recovery path.
